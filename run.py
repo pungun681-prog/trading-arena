@@ -2,7 +2,7 @@
 """สนามแข่งทีมเทรดอัตโนมัติ (paper trading)
 
   python run.py study                ให้ 10 ทีมไปเรียน (backtest) แล้วสอบกับข้อมูลที่ไม่เคยเห็น → docs/backtest.html
-  python run.py init                 ตั้ง 10 ทีมจากผลการเรียน แล้วเริ่ม forward test จากตอนนี้
+  python run.py init [--start ISO]   ตั้ง 10 ทีมจากผลการเรียน แล้วเริ่ม forward test (ตอนนี้ หรือเวลาที่กำหนด เช่น 2026-12-20T22:00:00Z)
   python run.py tick                 อัปเดตทุกทีมถึงแท่งเทียนล่าสุด (สรุปผลรายสัปดาห์ให้อัตโนมัติ)
   python run.py replay --months 6    จำลองการแข่งย้อนหลัง เพื่อดูว่ากติกาให้ผลแบบไหน
   python run.py report               พิมพ์สรุปในเทอร์มินัล
@@ -14,12 +14,13 @@ import json
 import os
 import sys
 
-from arena import dashboard, engine, report as study_report
+from arena import dashboard, engine, live, report as study_report
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(HERE, "state", "arena.json")
 CONFIG = os.path.join(HERE, "config.json")
-DOCS = os.path.join(HERE, "docs", "index.html")
+DOCS = os.path.join(HERE, "docs", "arena.html")       # full static dashboard
+LIVE = os.path.join(HERE, "docs", "live.json")        # data for the live page docs/index.html
 STUDY = os.path.join(HERE, "state", "study.json")
 
 
@@ -37,10 +38,12 @@ def load_config():
     return {}
 
 
-def write_dashboard(st, path=DOCS):
+def write_dashboard(st, path=DOCS, live_path=LIVE):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(dashboard.build(st))
+    if live_path:
+        live.write(st, live_path)
 
 
 def report(st):
@@ -63,6 +66,7 @@ def main():
     ap.add_argument("--trials", type=int, default=150, help="จำนวนแบบที่แต่ละทีมลองตอนเรียน")
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--force", action="store_true", help="init ทับสนามเดิม")
+    ap.add_argument("--start", help="เวลาเริ่มแข่ง (ISO 8601) สำหรับ init")
     a = ap.parse_args()
     book = engine.CandleBook(offline=a.offline)
 
@@ -82,8 +86,12 @@ def main():
     elif a.cmd == "init":
         if os.path.exists(STATE) and not a.force:
             sys.exit("มีสนามอยู่แล้ว ใช้ --force ถ้าต้องการเริ่มใหม่")
-        st = engine.new_arena(load_config(), genomes=study_genomes())
-        engine.advance(st, st["clock"], book)  # load warm-up history
+        start = None
+        if a.start:
+            from datetime import datetime
+            start = int(datetime.fromisoformat(a.start.replace("Z", "+00:00")).timestamp() * 1000)
+        st = engine.new_arena(load_config(), start_ms=start, genomes=study_genomes())
+        engine.run_until(st, max(engine.now_ms(), st["clock"]) if start and start < engine.now_ms() else st["clock"], book)
         os.makedirs(os.path.dirname(STATE), exist_ok=True)
         engine.save(st, STATE)
         write_dashboard(st)
@@ -108,7 +116,7 @@ def main():
         st["simulated"] = True
         engine.run_until(st, end, book)
         out = os.path.join(HERE, "docs", "replay.html")
-        write_dashboard(st, out)
+        write_dashboard(st, out, live_path=None)
         engine.save(st, os.path.join(HERE, "state", "replay.json"))
         report(st)
         print("dashboard:", out)

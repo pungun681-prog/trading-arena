@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สนามแข่ง 10 ทีมเทรดทอง · สด</title>
+<meta name="description" content="ดูสดว่าแต่ละทีมเทรดทองกำลังถือไม้อะไร กำไรขาดทุนเท่าไหร่">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@600&family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5f6370,#9ea1b3);
+--rule:light-dark(#e3e4ea,#262838);--acc:light-dark(#1d2bd8,#8f99ff);--band:light-dark(#f4f5fb,#141626);
+--up:light-dark(#0a7d1c,#2ecc55);--down:light-dark(#c42f30,#ff6b6b);--gold:light-dark(#a66f00,#f2b632);--card:light-dark(#ffffff,#121423)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:22px 16px 60px}
+h1{font:600 clamp(24px,3.4vw,34px)/1.15 Spectral,"Noto Serif Thai",serif;margin:0}
+h2{font:600 22px/1.2 Spectral,"Noto Serif Thai",serif;margin:40px 0 10px}
+.mute{color:var(--mute)}.small{font-size:13px}
+.up{color:var(--up)}.down{color:var(--down)}
+.top{display:flex;flex-wrap:wrap;gap:14px 32px;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:16px}
+.price{text-align:right}
+.price b{display:block;font:700 clamp(30px,5vw,44px)/1 Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--gold)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+.live .dot{animation:blink 1.6s infinite}@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.live .dot{animation:none}}
+.banner{background:var(--band);padding:10px 14px;margin-top:14px;font-size:14px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));margin-top:4px}
+.fig{padding:14px 14px 14px 0;border-bottom:1px solid var(--rule)}
+.fig b{display:block;font:700 28px/1.15 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.fig span{color:var(--mute);font-size:13px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.ctrl button{font:inherit;font-size:14px;padding:8px 14px;min-height:40px;border-radius:99px;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer}
+.ctrl button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:600}
+.ctrl button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:14px}
+.team{border:1px solid var(--rule);border-radius:10px;background:var(--card);padding:14px 16px}
+.team.dead{opacity:.55}
+.th{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.th h3{margin:0;font-size:17px;font-weight:600}.th .id{color:var(--mute);font-weight:500;font-size:13px}
+.eq{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;gap:10px}
+.eq b{font:700 26px/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.eq .chg{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.pos{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--band);font-size:14px}
+.pos .row{display:flex;justify-content:space-between;gap:8px}
+.pos .pl{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.bar{position:relative;height:6px;border-radius:3px;background:var(--rule);margin:8px 0 2px}
+.bar i{position:absolute;top:-3px;width:3px;height:12px;border-radius:2px;background:var(--ink)}
+.bar .sl,.bar .tp{position:absolute;top:0;height:6px}
+.bar .sl{left:0;background:color-mix(in srgb,var(--down) 55%,transparent);border-radius:3px 0 0 3px}
+.bar .tp{right:0;background:color-mix(in srgb,var(--up) 55%,transparent);border-radius:0 3px 3px 0}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin-top:10px;font-size:13px}
+.kv span{color:var(--mute);display:block}.kv b{font-variant-numeric:tabular-nums;font-weight:600}
+svg.spark{display:block;width:100%;height:40px;margin-top:8px}
+details{margin-top:10px;border-top:1px solid var(--rule);padding-top:8px}
+summary{cursor:pointer;font-size:14px;font-weight:500;color:var(--acc);min-height:28px}
+.roles div{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:8px;font-size:13.5px;padding:2px 0}
+.roles div span:first-child{color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{text-align:left;color:var(--mute);font-weight:500;padding:6px 8px;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.jr{font-size:13px;margin-top:6px}.jr ul{margin:4px 0 0;padding-left:18px}
+.ok{color:var(--up);font-weight:600}
+@media(max-width:600px){table{font-size:12.5px}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<main>
+<div class="top">
+  <div>
+    <h1>สนามแข่ง 10 ทีมเทรดทอง</h1>
+    <div class="small mute" id="sub">กำลังโหลด…</div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap" id="pills"></div>
+  </div>
+  <div class="price"><span class="small mute">ราคาทอง (XAUUSD)</span><b id="px">–</b><span class="small mute" id="pxinfo"></span></div>
+</div>
+<div id="banner"></div>
+<div class="figs" id="figs"></div>
+
+<h2>ทีมทั้งหมด</h2>
+<div class="ctrl" role="group" aria-label="ตัวกรองทีม">
+  <button data-f="all" aria-pressed="true">ทั้งหมด</button>
+  <button data-f="open" aria-pressed="false">ถือไม้อยู่</button>
+  <button data-f="flat" aria-pressed="false">ไม่มีไม้</button>
+  <button data-f="dead" aria-pressed="false">ตายแล้ว</button>
+</div>
+<div class="grid" id="teams"></div>
+
+<h2>ไม้ล่าสุดของทุกทีม</h2>
+<div class="scroll"><table id="trades"></table></div>
+
+<h2>บันทึกเหตุการณ์</h2>
+<div class="scroll"><table id="events"></table></div>
+
+<h2>ห้องสมุดความรู้</h2>
+<p class="small mute">วิธีเทรดที่นักเทรดชื่อดังเผยแพร่ไว้ ทีมหยิบไปทดลองได้ทุกวัน (ไม่ใช่การลอกออเดอร์จริงของคนเหล่านี้)</p>
+<div class="scroll"><table id="lib"></table></div>
+<p class="small mute" style="margin-top:28px">เทรดกระดาษ (paper trade) ไม่ใช่เงินจริง · ราคาจาก PAXG/USDT บน Binance ซึ่งผูกกับทอง 1 ออนซ์ · ทีมตัดสินใจทุกชั่วโมงเมื่อแท่งเทียนปิด ส่วนกำไร/ขาดทุนลอยบนหน้านี้คำนวณสดจากราคาล่าสุด</p>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (v, d = 2) => Number(v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = (v, d = 1) => { if (v == null || !isFinite(v)) return "–"; const a = Math.abs(v * 100).toFixed(d); return (+a === 0 ? "" : v > 0 ? "+" : "−") + a + "%"; };
+const sgn = (v, d = 2) => (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v), d);
+const cls = v => v > 0.004 ? "up" : v < -0.004 ? "down" : "";
+const tz = {timeZone: "Asia/Bangkok"};
+const when = ms => new Date(ms).toLocaleString("th-TH", {...tz, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "เมื่อสักครู่" : m < 60 ? `${m} นาทีที่แล้ว` : m < 1440 ? `${Math.floor(m / 60)} ชม. ${m % 60} นาทีที่แล้ว` : `${Math.floor(m / 1440)} วันที่แล้ว`; };
+const ROLE = {strategist: "กลยุทธ์", analyst: "วิเคราะห์", trader: "เทรด"};
+
+let D = null, price = null, prevPrice = null, filter = "all";
+const open = new Set();
+
+function marketOpen(ms) {
+  const d = new Date(ms), wd = d.getUTCDay(), h = d.getUTCHours();
+  if (wd === 6) return false;
+  if (wd === 5 && h >= 22) return false;
+  if (wd === 0 && h < 22) return false;
+  return true;
+}
+
+function floating(t, px) {
+  const p = t.pos; if (!p || px == null) return 0;
+  const g = D.gold, exit = px - p.dir * (g.spread / 2 + g.slippage);
+  return (exit - p.entry) * p.dir * p.lots * g.oz_per_lot + p.swap;
+}
+
+function spark(curve, nowEq) {
+  const pts = curve.map(p => p[1]).concat(nowEq == null ? [] : [nowEq]);
+  if (pts.length < 2) return "";
+  const lo = Math.min(...pts, D.capital), hi = Math.max(...pts, D.capital), W = 300, H = 40;
+  const x = i => i / (pts.length - 1) * W, y = v => H - 3 - (v - lo) / ((hi - lo) || 1) * (H - 6);
+  const col = pts.at(-1) >= D.capital ? "var(--up)" : "var(--down)";
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+    <line x1="0" x2="${W}" y1="${y(D.capital)}" y2="${y(D.capital)}" stroke="var(--mute)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
+    <path d="${pts.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join("")}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function render() {
+  if (!D) return;
+  const px = price ?? D.gold.last_price;
+  const teams = D.teams.map(t => { const fl = t.alive ? floating(t, px) : 0; return {...t, fl, eqNow: t.alive ? t.balance + fl : t.equity}; });
+  const alive = teams.filter(t => t.alive), dead = teams.filter(t => !t.alive);
+  const openPos = alive.filter(t => t.pos);
+  const total = alive.reduce((s, t) => s + t.eqNow, 0);
+  const totalFl = openPos.reduce((s, t) => s + t.fl, 0);
+  const cur = D.currency;
+  const mOpen = marketOpen(Date.now());
+
+  $("sub").textContent = `${D.simulated ? "ข้อมูลจำลอง · " : ""}เริ่มแข่ง ${when(D.started)} · สัปดาห์ที่ ${D.week} · ระบบอัปเดตล่าสุด ${ago(D.updated)}`;
+  $("pills").innerHTML = `<span class="pill ${mOpen ? "up live" : "mute"}"><span class="dot"></span>${mOpen ? "ตลาดทองเปิด" : "ตลาดทองปิด"}</span>
+    <span class="pill mute">เรียนรู้ครั้งถัดไป ${when(D.next_learn)}</span><span class="pill mute">สรุปสัปดาห์ ${when(D.next_review)}</span>`;
+  $("px").textContent = px == null ? "–" : num(px);
+  const stale = Date.now() - D.updated > 2.5 * 3600e3 && mOpen;
+  $("banner").innerHTML = stale ? `<div class="banner">⚠️ ระบบยังไม่อัปเดตเกิน 2 ชั่วโมง ตัวเลขไม้ที่เปิดยังคำนวณจากราคาสด แต่ไม้ใหม่ ๆ อาจยังไม่แสดง</div>` : "";
+
+  $("figs").innerHTML = [
+    [`${alive.length}<span style="font-size:16px;color:var(--mute)"> / ${dead.length} ตาย</span>`, "ทีมที่ยังอยู่"],
+    [`${num(total, 0)} ${cur}`, `เงินรวมตอนนี้ (ทุน ${num(D.capital * alive.length, 0)})`],
+    [`<span class="${cls(totalFl / 100)}">${sgn(totalFl)}</span>`, `กำไร/ขาดทุนลอย (${cur})`],
+    [`${openPos.length}`, `ทีมที่ถือไม้อยู่ (Buy ${openPos.filter(t => t.pos.dir > 0).length} · Sell ${openPos.filter(t => t.pos.dir < 0).length})`],
+  ].map(([v, k]) => `<div class="fig"><b>${v}</b><span>${k}</span></div>`).join("");
+
+  const shown = teams.filter(t => filter === "all" ? t.alive : filter === "open" ? t.alive && t.pos : filter === "flat" ? t.alive && !t.pos : !t.alive)
+    .sort((a, b) => b.eqNow - a.eqNow);
+  $("teams").innerHTML = shown.map(t => {
+    const tot = t.eqNow / D.capital - 1, wk = t.alive ? t.eqNow / t.week_start - 1 : null;
+    const p = t.pos;
+    let posHtml = `<div class="pos mute">ไม่มีไม้ · รอสัญญาณ</div>`;
+    if (!t.alive) posHtml = `<div class="pos">ตายแล้ว ${t.died ? when(t.died) : ""} · ${t.cause === "bust" ? "เงินหมด" : "ถูกยุบ"}</div>`;
+    else if (p) {
+      const lo = Math.min(p.sl, p.tp), hi = Math.max(p.sl, p.tp), at = px == null ? 50 : Math.max(0, Math.min(100, (px - lo) / (hi - lo) * 100));
+      const slLeft = p.dir > 0;   // Buy: SL is left (lower), TP right
+      posHtml = `<div class="pos"><div class="row"><span><b class="${p.dir > 0 ? "up" : "down"}">${p.dir > 0 ? "Buy" : "Sell"}</b> ${p.lots.toFixed(2)} lot @ ${num(p.entry)}</span>
+        <span class="pl ${cls(t.fl / 100)}">${sgn(t.fl)} ${cur}</span></div>
+        <div class="bar" title="ราคาปัจจุบันเทียบ SL และ TP"><span class="${slLeft ? "sl" : "tp"}" style="width:12%;left:0;right:auto"></span><span class="${slLeft ? "tp" : "sl"}" style="width:12%;right:0;left:auto"></span><i style="left:calc(${at}% - 1px)"></i></div>
+        <div class="row small mute"><span>SL ${num(p.sl)}</span><span>เปิดเมื่อ ${when(p.since)}</span><span>TP ${num(p.tp)}</span></div></div>`;
+    }
+    const last = t.trades.at(-1);
+    return `<article class="team ${t.alive ? "" : "dead"}">
+      <div class="th"><div><h3>${esc(t.name)} <span class="id">${esc(t.id)}${t.gen > 1 ? ` · รุ่น ${t.gen} ลูกของ ${esc(t.parent)}` : ""}</span></h3>
+        <div class="small mute">${esc(t.tf)} · ${t.short ? "Buy/Sell" : "Buy อย่างเดียว"} · เรียนรู้แล้ว ${t.learned} ครั้ง</div></div></div>
+      <div class="eq"><div><span class="small mute">เงินตอนนี้</span><br><b>${num(t.eqNow)}</b> <span class="small mute">${cur}</span></div>
+        <div class="chg"><span class="${cls(tot)}">${pct(tot)}</span> <span class="small mute">ทั้งหมด</span><br><span class="${cls(wk)}">${pct(wk)}</span> <span class="small mute">สัปดาห์นี้</span></div></div>
+      ${posHtml}
+      ${spark(t.curve, t.alive ? t.eqNow : null)}
+      <div class="kv"><div><span>ปิดไม้แล้ว</span><b>${t.n_trades}</b></div><div><span>อัตราชนะ</span><b>${t.n_trades ? Math.round(t.wins / t.n_trades * 100) + "%" : "–"}</b></div>
+        <div><span>ไม้ล่าสุด</span><b class="${last ? cls(last.pnl / 100) : ""}">${last ? sgn(last.pnl) : "–"}</b></div></div>
+      <details data-id="${esc(t.id)}" ${open.has(t.id) ? "open" : ""}><summary>ดูสมาชิก 3 ฝ่าย ไม้ล่าสุด และสมุดการเรียนรู้</summary>
+        <div class="roles" style="margin-top:6px">
+          <div><span>🧠 กลยุทธ์</span><span>${esc(t.idea)}${t.confirm ? ` · ใช้ยืนยัน: ${esc(t.confirm)}` : ""}</span></div>
+          <div><span>📊 วิเคราะห์</span><span>${esc(t.filter)}</span></div>
+          <div><span>💹 เทรด</span><span>เสี่ยง ${t.risk != null ? (t.risk * 100).toFixed(1) + "%" : "–"} ต่อไม้ · SL ${t.sl.toFixed(1)} ATR · TP ${t.tp.toFixed(1)} ATR${t.trail ? ` · trailing ${t.trail} ATR` : ""} · สูงสุด ${D.gold.max_lot} lot</span></div>
+        </div>
+        ${t.trades.length ? `<div class="scroll" style="margin-top:8px"><table><tr><th>ปิดเมื่อ</th><th>ฝั่ง</th><th class="n">ราคาเข้า → ออก</th><th class="n">${cur}</th><th>เหตุผล</th></tr>
+          ${t.trades.slice(-8).reverse().map(x => `<tr><td>${when(x.close)}</td><td>${x.dir > 0 ? "Buy" : "Sell"} ${x.lots ? x.lots.toFixed(2) : ""}</td><td class="n">${num(x.entry)} → ${num(x.exit)}</td><td class="n ${cls(x.pnl / 100)}">${sgn(x.pnl)}</td><td>${esc(x.why)}</td></tr>`).join("")}</table></div>` : ""}
+        ${t.journal.map(e => `<div class="jr"><b>${when(e.t)}</b> ${e.adopted ? `<span class="ok">นำไปใช้: ${esc(e.adopted)}</span>` : `<span class="mute">ยังไม่มีไอเดียไหนดีพอ</span>`}
+          <ul>${e.tested.map(x => `<li>${ROLE[x.role]} · <i>${esc(x.source)}</i> · ${esc(x.what)} → 3 เดือน ${pct(x.recent)} / 1 ปี ${pct(x.long)} ${x.passed ? "<span class=ok>ผ่าน</span>" : ""}</li>`).join("")}</ul></div>`).join("")}
+      </details></article>`;
+  }).join("") || `<p class="mute">ไม่มีทีมในกลุ่มนี้</p>`;
+  document.querySelectorAll("#teams details").forEach(d => d.addEventListener("toggle", () => d.open ? open.add(d.dataset.id) : open.delete(d.dataset.id)));
+
+  const all = teams.flatMap(t => t.trades.map(x => ({...x, team: t.id, name: t.name}))).sort((a, b) => b.close - a.close).slice(0, 40);
+  $("trades").innerHTML = `<tr><th>ปิดเมื่อ</th><th>ทีม</th><th>ฝั่ง</th><th class="n">ราคาเข้า → ออก</th><th class="n">กำไร/ขาดทุน (${cur})</th><th>เหตุผล</th></tr>` +
+    (all.map(x => `<tr><td>${when(x.close)}</td><td>${esc(x.team)} <span class="mute">${esc(x.name)}</span></td><td>${x.dir > 0 ? "Buy" : "Sell"} ${x.lots ? x.lots.toFixed(2) : ""}</td>
+      <td class="n">${num(x.entry)} → ${num(x.exit)}</td><td class="n ${cls(x.pnl / 100)}">${sgn(x.pnl)}</td><td>${esc(x.why)}</td></tr>`).join("") || `<tr><td colspan="6" class="mute">ยังไม่มีไม้ที่ปิด</td></tr>`);
+  $("events").innerHTML = D.events.map(e => `<tr><td class="mute" style="white-space:nowrap">${when(e.t)}</td><td>${esc(e.msg)}</td></tr>`).join("");
+  $("lib").innerHTML = `<tr><th>วิธี</th><th>ของใคร</th><th>แนวคิด</th><th>ที่มา</th></tr>` + D.library.map(l => `<tr><td><b>${esc(l.name)}</b></td><td>${esc(l.by)}</td><td>${esc(l.idea)}</td><td class="mute">${esc(l.source)}</td></tr>`).join("");
+}
+
+document.querySelectorAll(".ctrl button").forEach(b => b.addEventListener("click", () => {
+  filter = b.dataset.f;
+  document.querySelectorAll(".ctrl button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  render();
+}));
+
+async function loadState() {
+  try {
+    const r = await fetch("live.json?ts=" + Date.now(), {cache: "no-store"});
+    if (r.ok) { D = await r.json(); render(); }
+  } catch (e) { if (!D) $("sub").textContent = "โหลดข้อมูลสนามไม่ได้ ลองรีเฟรชอีกครั้ง"; }
+}
+async function loadPrice() {
+  try {
+    const sym = D?.gold.symbol || "PAXGUSDT";
+    const r = await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${sym}`, {cache: "no-store"});
+    const j = await r.json(); prevPrice = price; price = +j.price;
+    $("pxinfo").textContent = `อัปเดต ${new Date().toLocaleTimeString("th-TH", tz)}`;
+    if (prevPrice != null && price !== prevPrice) { $("px").style.color = price > prevPrice ? "var(--up)" : "var(--down)"; setTimeout(() => $("px").style.color = "", 600); }
+    render();
+  } catch (e) { $("pxinfo").textContent = "ราคาสดไม่พร้อม ใช้ราคาล่าสุดของระบบ"; render(); }
+}
+loadState().then(loadPrice);
+setInterval(loadState, 60000);
+setInterval(() => { if (!document.hidden) loadPrice(); }, 5000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadState(); loadPrice(); } });
+}
+</script>
+<p style="max-width:1100px;margin:32px auto 40px;padding:0 16px;font-size:14px;color:#666">รายงานอื่น: <a href="arena.html">แดชบอร์ดเต็ม</a> · <a href="manager.html">รายงานหัวหน้า</a> · <a href="backtest.html">ผล backtest</a> · <a href="replay.html">ย้อนหลัง 3 เดือน</a><br>ข้อมูลจำลอง (paper trade) ราคา PAXG แทน XAUUSD · ระบบเดินทุกชั่วโมง ราคาบนหน้านี้ดึงสดทุก 5 วินาที</p>
+</body></html>
