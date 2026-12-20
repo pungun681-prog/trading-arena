@@ -245,6 +245,73 @@ def s_ensemble(p, f, i, cur):
     return 0
 
 
+# 11 --------------------------------------------------------------- เบรกกรอบเอเชีย (gold)
+def _utc_hour(t):
+    return (t // 3_600_000) % 24
+
+
+def _utc_day(t):
+    return t // 86_400_000
+
+
+def f_asian_breakout(cd, p):
+    """High/low of the Asian session (00:00 UTC to London open) for each day."""
+    hi, lo, hrs = [None] * len(cd), [None] * len(cd), [_utc_hour(x["t"]) for x in cd]
+    day, rh, rl = None, None, None
+    for i, x in enumerate(cd):
+        d = _utc_day(x["t"])
+        if d != day:
+            day, rh, rl = d, None, None
+        if hrs[i] < p["london"]:
+            rh = x["h"] if rh is None else max(rh, x["h"])
+            rl = x["l"] if rl is None else min(rl, x["l"])
+        else:
+            hi[i], lo[i] = rh, rl
+    return {"rh": hi, "rl": lo, "hour": hrs}
+
+
+def s_asian_breakout(p, f, i, cur):
+    h, rh, rl, a = f["hour"][i], f["rh"][i], f["rl"][i], f["atr"][i]
+    if rh is None or a is None or h >= p["cutoff"]:
+        return 0                      # outside the London/NY window: be flat
+    c, buf = f["close"][i], p["buffer"] * a
+    if c > rh + buf:
+        return 1
+    if c < rl - buf:
+        return -1
+    return cur
+
+
+# 12 --------------------------------------------------------------- เบรก High/Low เมื่อวาน (gold)
+def f_pdhl(cd, p):
+    pdh, pdl = [None] * len(cd), [None] * len(cd)
+    day, h, l, ph, pl = None, None, None, None, None
+    for i, x in enumerate(cd):
+        d = _utc_day(x["t"])
+        if d != day:
+            if h is not None:
+                ph, pl = h, l
+            day, h, l = d, x["h"], x["l"]
+        else:
+            h, l = max(h, x["h"]), min(l, x["l"])
+        pdh[i], pdl[i] = ph, pl
+    return {"pdh": pdh, "pdl": pdl, "trend": ind.ema([x["c"] for x in cd], p["trend_n"])}
+
+
+def s_pdhl(p, f, i, cur):
+    ph, pl, t, c = f["pdh"][i], f["pdl"][i], f["trend"][i], f["close"][i]
+    if None in (ph, pl, t):
+        return 0
+    mid = (ph + pl) / 2
+    if c > ph and (not p["with_trend"] or c > t):
+        return 1
+    if c < pl and (not p["with_trend"] or c < t):
+        return -1
+    if (cur == 1 and c < mid) or (cur == -1 and c > mid):
+        return 0
+    return cur
+
+
 PLAYBOOKS = {
     "trend_rider": {"name": "นักล่าเทรนด์", "idea": "EMA ตัดกัน + ADX ยืนยันว่ามีเทรนด์จริง",
                     "ranges": {"fast": (5, 30, True), "slow": (30, 150, True), "adx_min": (15, 35, True)},
@@ -276,4 +343,14 @@ PLAYBOOKS = {
     "ensemble": {"name": "สภาโหวต", "idea": "รวม 5 สัญญาณ (EMA, MACD, RSI, เทรนด์, Donchian) ให้โหวต ต้องเห็นตรงกันถึงเข้า",
                  "ranges": {"fast": (5, 25, True), "slow": (26, 100, True), "trend_n": (50, 250, True), "need": (3, 5, True)},
                  "features": f_ensemble, "signal": s_ensemble},
+    "asian_breakout": {"name": "เบรกกรอบเอเชีย", "idea": "จดกรอบราคาช่วงตลาดเอเชีย แล้วตามทิศที่ทะลุตอนลอนดอน/นิวยอร์กเปิด ปิดสถานะก่อนหมดวัน",
+                       "ranges": {"london": (6, 8, True), "cutoff": (15, 21, True), "buffer": (0.0, 0.5, False)},
+                       "features": f_asian_breakout, "signal": s_asian_breakout, "tf": ["1h"]},
+    "pdhl_breakout": {"name": "เบรก High/Low เมื่อวาน", "idea": "ทะลุจุดสูงสุดหรือต่ำสุดของเมื่อวานค่อยตาม ออกเมื่อกลับเข้ากลางกรอบ",
+                      "ranges": {"trend_n": (20, 200, True), "with_trend": (0, 1, True)},
+                      "features": f_pdhl, "signal": s_pdhl, "tf": ["1h"]},
 }
+
+# the 10 gold teams: each a different way to trade gold
+GOLD_TEAMS = ["trend_rider", "double_revert", "turtle", "supertrend", "squeeze",
+              "pullback", "stoch_trend", "ensemble", "asian_breakout", "pdhl_breakout"]

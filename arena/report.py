@@ -19,20 +19,24 @@ def _row(t):
     tr = g["trader"]
     return {
         "name": t["name"], "idea": t["idea"],
-        "coin": g["symbol"].replace("USDT", ""), "tf": g["timeframe"],
+        "coin": "XAUUSD" if g.get("market") == "gold" else g["symbol"].replace("USDT", ""), "tf": g["timeframe"],
         "short": g["strategist"]["allow_short"],
         "params": " · ".join(f"{PARAM_TH.get(k, k)} {round(v, 2) if isinstance(v, float) else v}" for k, v in p.items()),
         "filter": FILTER_TH[g["analyst"]["filter"]],
-        "trader": f"ไม้ละ {tr['size']:.0%} ของทุน · ตัดขาดทุน {tr['stop_atr']:.1f} ATR · ทำกำไร {tr['tp_atr']:.1f} ATR",
+        "trader": (f"เสี่ยง {tr['risk_pct']:.1%} ของเงินต่อไม้ (0.01–0.05 lot)" if "risk_pct" in tr else f"ไม้ละ {tr['size']:.0%} ของทุน")
+                  + f" · ตัดขาดทุน {tr['stop_atr']:.1f} ATR · ทำกำไร {tr['tp_atr']:.1f} ATR",
         "train": t["train"], "test": t["test"],
     }
 
 
-def build(study, title="ผล backtest 10 ทีม"):
+def build(study, title="ผล backtest 10 ทีมเทรดทอง"):
     rows = [_row(t) for t in study["teams"]]
     payload = {
         "train": [fmt(x)[:10] for x in study["train"]], "test": [fmt(x)[:10] for x in study["test"]],
         "trials": study["trials"], "rows": rows,
+        "gold": study.get("market") == "gold",
+        "cap": study.get("capital", 10_000), "cur": "USD" if study.get("market") == "gold" else "บาท",
+        "bust": 40 if study.get("market") == "gold" else study.get("capital", 10_000) / 10,
     }
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     return TEMPLATE.replace("__TITLE__", html.escape(title)).replace("__DATA__", data)
@@ -41,7 +45,7 @@ def build(study, title="ผล backtest 10 ทีม"):
 TEMPLATE = r"""<!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__TITLE__</title>
-<meta name="claude:search" content="รายงานผลทดสอบย้อนหลัง (backtest) ของ 10 ทีมเทรดอัตโนมัติ แต่ละทีมมีสไตล์การเทรดของตัวเอง เรียนรู้จากข้อมูลช่วงแรกแล้วสอบกับข้อมูลที่ไม่เคยเห็น แสดงกำไร ขาดทุนสูงสุด อัตราชนะ ผลรายเดือนตลอด 2 ปี และกราฟเงินของแต่ละทีมเทียบกับเส้นเจ๊ง เป็นหน้ารายงานแบบบทความพร้อมกราฟแท่งและตาราง">
+<meta name="claude:search" content="รายงานผลทดสอบย้อนหลัง (backtest) ของ 10 ทีมเทรดทองคำ XAUUSD อัตโนมัติ แต่ละทีมมีสไตล์การเทรดของตัวเอง เรียนรู้จากข้อมูลช่วงแรกแล้วสอบกับข้อมูลที่ไม่เคยเห็น แสดงกำไร ขาดทุนสูงสุด อัตราชนะ ผลรายเดือนตลอด 2 ปี และกราฟเงินของแต่ละทีมเทียบกับเส้นเจ๊ง เป็นหน้ารายงานแบบบทความพร้อมกราฟแท่งและตาราง">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600&family=Noto+Serif+Thai:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -108,7 +112,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <div class="legend"><span><i style="background:var(--pos)"></i>ทีมได้กำไร</span><span><i style="background:var(--neg)"></i>ทีมขาดทุน</span><span><i style="background:var(--mute);opacity:.45"></i>ซื้อแล้วถือ</span></div>
 
 <h2>เงินของแต่ละทีมตลอด 2 ปี</h2>
-<p class="note">เส้นประเทาคือทุนเริ่มต้น 10,000 บาท เส้นประแดงคือเส้นเจ๊ง 1,000 บาท ทุกกราฟใช้สเกลเดียวกัน</p>
+<p class="note" id="smnote"></p>
 <div class="multi" id="multi"></div>
 
 <h2>ผลรายเดือน</h2>
@@ -126,7 +130,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <h2>ข้อควรรู้ก่อนเชื่อตัวเลข</h2>
 <div class="callout"><ul>
 <li>ตัวเลขช่วง <b>เรียน</b> ดูดีเกินจริงเสมอ เพราะทีมเลือกสูตรที่บังเอิญเข้ากับข้อมูลชุดนั้นที่สุด ให้ดูช่วง <b>สอบ</b> เป็นหลัก</li>
-<li>คิดค่าธรรมเนียม 0.1% ต่อฝั่ง และ slippage 0.05% แล้ว ไม่ใช้เลเวอเรจ ราคาจาก Binance ทุกแท่งเทียน</li>
+<li id="costs"></li>
 <li>ช่วงสอบ 2 ปีผ่านทั้งขาขึ้นและขาลง จึงน่าเชื่อกว่าการทดสอบสั้นๆ แต่ยังเป็นแค่ 1 เส้นทางของตลาด</li>
 <li>ผลในอดีตไม่รับประกันอนาคต นี่คือการเทรดกระดาษ ยังไม่ใช่คำแนะนำให้ลงเงินจริง</li>
 </ul></div>
@@ -140,6 +144,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const pct = (v, d = 1) => { const a = Math.abs(v * 100).toFixed(d); return (+a === 0 ? "" : v >= 0 ? "+" : "−") + a + "%"; };
 const cls = v => v > 0 ? "up" : v < 0 ? "down" : "";
 const R = D.rows;
+const money = v => Math.round(v).toLocaleString() + " " + D.cur;
 const byTest = [...R].sort((a, b) => b.test.return - a.test.return);
 const winners = R.filter(r => r.test.return > 0);
 const beatBH = R.filter(r => r.test.return > r.test.buy_hold);
@@ -150,13 +155,17 @@ const two = R.filter(r => r.test.two_losing_at != null);
 const m50 = R.reduce((s, r) => s + r.test.months_50, 0);
 const avgTrain = R.reduce((s, r) => s + r.train.return, 0) / 10, avgTest = R.reduce((s, r) => s + r.test.return, 0) / 10;
 
-$("h").textContent = `ช่วงเรียนทุกทีมดูเก่ง แต่พอสอบจริง 2 ปี มีแค่ ${winners.length} ทีมที่ยังมีกำไร และ${bust.length ? ` ${bust.length} ทีมเจ๊ง` : "ไม่มีทีมไหนเจ๊ง"}`;
-$("lede").textContent = `แต่ละทีมเรียนจากข้อมูลปี ${D.train[0].slice(0, 4)} โดยลอง ${D.trials} แบบ แล้วเก็บแบบที่ดีที่สุดไว้ ช่วงเรียนได้กำไรเฉลี่ย ${pct(avgTrain)} แต่เมื่อนำสูตรเดิมไปเทรดต่อ ${nM} เดือนที่ไม่เคยเห็น ผลเฉลี่ยเหลือ ${pct(avgTest)} ทีมที่ดีที่สุดคือ "${best.name}" ได้ ${pct(best.test.return)} ขณะที่การซื้อเหรียญเดียวกันแล้วถือไว้ขาดทุน ${pct(best.test.buy_hold)}`;
-$("period").textContent = `ช่วงเรียน ${D.train[0]} ถึง ${D.train[1]} · ช่วงสอบ ${D.test[0]} ถึง ${D.test[1]} · ทุนทีมละ 10,000 บาท · เงินเหลือต่ำกว่า 1,000 บาทถือว่าเจ๊ง`;
+const market = D.gold ? "ทองคำ (XAUUSD) แบบบัญชี forex ไม้ไม่เกิน 0.05 lot" : "คริปโต";
+$("h").textContent = D.gold
+  ? `${winners.length} ใน 10 ทีมทำกำไรจากทองใน 2 ปี${bust.length ? ` และ ${bust.length} ทีมเงินหมด` : " ไม่มีทีมไหนเงินหมด"} แต่ทีมที่ชนะเกือบทั้งหมดคือทีมที่ซื้ออย่างเดียวในช่วงทองขาขึ้น`
+  : `ช่วงเรียนทุกทีมดูเก่ง แต่พอสอบจริง 2 ปี มีแค่ ${winners.length} ทีมที่ยังมีกำไร และ${bust.length ? ` ${bust.length} ทีมเจ๊ง` : "ไม่มีทีมไหนเจ๊ง"}`;
+$("lede").textContent = `ตลาด: ${market} · แต่ละทีมเรียนจากข้อมูลปี ${D.train[0].slice(0, 4)} โดยลอง ${D.trials} แบบ แล้วเก็บแบบที่ดีที่สุดไว้ ช่วงเรียนได้กำไรเฉลี่ย ${pct(avgTrain)} เมื่อนำสูตรเดิมไปเทรดต่อ ${nM} เดือนที่ไม่เคยเห็น ผลเฉลี่ย ${pct(avgTest)} ทีมที่ดีที่สุดคือ "${best.name}" จาก ${money(D.cap)} เป็น ${money(best.test.equity)} (${pct(best.test.return, 0)}) เทียบกับซื้อทองแล้วถือ ${pct(best.test.buy_hold)}`;
+$("period").textContent = `ช่วงเรียน ${D.train[0]} ถึง ${D.train[1]} · ช่วงสอบ ${D.test[0]} ถึง ${D.test[1]} · ทุนทีมละ ${money(D.cap)} · ${D.gold ? "เงินไม่พอวาง margin ไม้ 0.01 lot (ประมาณ 40 USD) = เงินหมด ออกจากการแข่ง" : `เงินเหลือต่ำกว่า ${money(D.bust)} ถือว่าเจ๊ง`}`;
+$("smnote").textContent = `เส้นประเทาคือทุนเริ่มต้น ${money(D.cap)} เส้นประแดงคือเส้นเงินหมด (${money(D.bust)}) ทุกกราฟใช้สเกลเดียวกัน`;
 
 $("figs").innerHTML = [
   [`${winners.length}/10`, "ทีมที่ยังกำไรหลัง 2 ปี", "acc"],
-  [`${bust.length}/10`, "ทีมที่เจ๊ง (เงินต่ำกว่า 1,000)", ""],
+  [`${bust.length}/10`, "ทีมที่เงินหมด", ""],
   [`${pct(avgTrain, 0)} → ${pct(avgTest, 0)}`, "กำไรเฉลี่ย: ช่วงเรียน → ช่วงสอบ", ""],
   [`${two.length}/10`, "ทีมที่เคยขาดทุน 2 เดือนติดกัน", ""],
 ].map(([v, k, c]) => `<div class="fig"><b class="${c}">${v}</b><span>${k}</span></div>`).join("");
@@ -171,9 +180,9 @@ $("bars").innerHTML = byTest.map(r => `<div class="br"><div class="lab">${esc(r.
   <div class="v ${cls(r.test.return)}">${pct(r.test.return)}</div></div>`).join("");
 
 // equity small multiples
-const yMax = Math.max(10000, ...R.flatMap(r => r.test.curve.map(p => p[1]))) * 1.05;
+const yMax = Math.max(D.cap, ...R.flatMap(r => r.test.curve.map(p => p[1]))) * 1.05;
 const t0 = R[0].test.curve[0][0], t1 = R[0].test.curve.at(-1)[0];
-$("multi").innerHTML = byTest.map((r, i) => `<div class="sm"><h4>${esc(r.name)}</h4><div class="sub">${esc(r.coin)} ${esc(r.tf)} · จบที่ ${Math.round(r.test.equity).toLocaleString()} บาท · ต่ำสุด ${Math.round(r.test.low).toLocaleString()}</div><svg data-i="${i}"></svg></div>`).join("");
+$("multi").innerHTML = byTest.map((r, i) => `<div class="sm"><h4>${esc(r.name)}</h4><div class="sub">${esc(r.coin)} ${esc(r.tf)} · จบที่ ${money(r.test.equity)} · ต่ำสุด ${Math.round(r.test.low).toLocaleString()}</div><svg data-i="${i}"></svg></div>`).join("");
 function drawSm() {
   document.querySelectorAll(".sm svg").forEach(svg => {
     const r = byTest[+svg.dataset.i], W = svg.clientWidth || 220, H = 110;
@@ -181,8 +190,8 @@ function drawSm() {
     const d = r.test.curve.map((p, j) => (j ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[1]).toFixed(1)).join("");
     const col = r.test.return >= 0 ? "var(--pos)" : "var(--neg)";
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.innerHTML = `<line x1="0" x2="${W}" y1="${y(10000)}" y2="${y(10000)}" stroke="var(--mute)" stroke-dasharray="3 3"/>
-      <line x1="0" x2="${W}" y1="${y(1000)}" y2="${y(1000)}" stroke="var(--neg)" stroke-dasharray="3 3" opacity=".6"/>
+    svg.innerHTML = `<line x1="0" x2="${W}" y1="${y(D.cap)}" y2="${y(D.cap)}" stroke="var(--mute)" stroke-dasharray="3 3"/>
+      <line x1="0" x2="${W}" y1="${y(D.bust)}" y2="${y(D.bust)}" stroke="var(--neg)" stroke-dasharray="3 3" opacity=".6"/>
       <path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
   });
 }
@@ -199,11 +208,18 @@ $("wk").innerHTML = `<tr><th>ทีม</th><th>${nM} เดือนในช่
   <td class="n">${r.test.neg_months}/${r.test.months}</td><td class="n">${r.test.worst_streak} เดือน</td><td class="n ${cls(r.test.best_month)}">${pct(r.test.best_month)}</td><td class="n ${cls(r.test.worst_month)}">${pct(r.test.worst_month)}</td></tr>`).join("");
 
 const bestM = Math.max(...R.map(r => r.test.best_month));
-$("verdict").innerHTML = `<b>สิ่งที่ข้อมูลบอก</b><ul>
+const minLow = Math.min(...R.map(r => r.test.low));
+const longOnlyWin = winners.filter(r => !r.short).length;
+$("verdict").innerHTML = D.gold ? `<b>สิ่งที่ข้อมูลบอก</b><ul>
+<li><b>ทองขึ้นแรงตลอด 2 ปี:</b> ซื้อแล้วถือได้ ${pct(R[0].test.buy_hold)} ทีมที่ชนะ ${longOnlyWin} ใน ${winners.length} ทีมเป็นทีมที่ซื้ออย่างเดียว ถ้าทองเปลี่ยนเป็นขาลงหรือไซด์เวย์ สูตรเหล่านี้อาจขาดทุนหนัก</li>
+<li><b>ไม้ 0.05 lot กับทุน 1,000 USD ใหญ่มาก:</b> ทองราคา 4,000 ดอลลาร์ 0.05 lot เท่ากับถือทองมูลค่า 20,000 ดอลลาร์ หรือประมาณ 20 เท่าของทุน กำไรจึงพุ่งได้หลายร้อยเปอร์เซ็นต์ และขาดทุนก็หนักได้เร็วพอกัน</li>
+<li><b>ไม่มีทีมไหนเงินหมด แต่มีทีมเฉียด:</b> เงินต่ำสุดของทีมที่แย่ที่สุดคือ ${money(minLow)} ทุกทีมเคยติดลบจากทุนก่อนจะกำไร</li>
+<li><b>ตั้งทีมใหม่:</b> เดือนที่ได้ +50% เกิดขึ้น ${m50} ครั้ง จาก ${nM * 10} ทีม-เดือน (เดือนที่ดีที่สุด ${pct(Math.max(...R.map(r => r.test.best_month)))})</li></ul>`
+: `<b>สิ่งที่ข้อมูลบอก</b><ul>
 <li><b>เรียนเก่ง แต่สอบตก:</b> สูตรที่เลือกจากปีเดียวเข้ากับปีนั้นพอดี (overfitting) พอตลาดเปลี่ยน กำไรก็หายไป</li>
-<li><b>กติกาเจ๊ง:</b> ไม่มีเลเวอเรจ ทำให้ไม่มีทีมไหนเงินต่ำกว่า 1,000 บาท ${bust.length ? "" : "ใน 2 ปี "}ทีมที่แย่ที่สุดเหลือต่ำสุด ${Math.round(Math.min(...R.map(r => r.test.low))).toLocaleString()} บาท ถ้าอยากให้กติกานี้คัดทีมได้จริง ควรตั้งเส้นเจ๊งที่ 5,000 บาท (ขาดทุนครึ่งหนึ่ง)</li>
-<li><b>ถ้าใช้กติกาขาดทุน 2 เดือนติด:</b> ${two.length} ใน 10 ทีมจะโดนยุบ ${two.filter(r => r.test.two_losing_at <= 3).length} ทีมในนั้นโดนภายใน 4 เดือนแรก</li>
-<li><b>ตั้งทีมใหม่:</b> เดือนที่ได้ +50% เกิดขึ้น ${m50} ครั้ง จาก ${nM * 10} ทีม-เดือน (เดือนที่ดีที่สุด ${pct(bestM)})</li></ul>`;
+<li><b>ไม่มีใครเจ๊ง:</b> ทีมที่แย่ที่สุดเหลือต่ำสุด ${money(minLow)}</li>
+<li><b>ถ้าใช้กติกาขาดทุน 2 เดือนติด:</b> ${two.length} ใน 10 ทีมจะโดนยุบ</li>
+<li><b>ตั้งทีมใหม่:</b> เดือนที่ได้ +50% เกิดขึ้น ${m50} ครั้ง จาก ${nM * 10} ทีม-เดือน</li></ul>`;
 
 // team cards
 $("teams").innerHTML = R.map((r, i) => `<div class="card"><h3>ทีม ${i + 1} · ${esc(r.name)}</h3><p class="idea">${esc(r.idea)}</p>
@@ -218,6 +234,9 @@ $("full").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th class="n">
   <td class="n ${cls(r.test.buy_hold)}">${pct(r.test.buy_hold)}</td><td class="n">${pct(-r.test.max_dd)}</td><td class="n">${r.test.trades}</td><td class="n">${(r.test.winrate * 100).toFixed(0)}%</td>
   <td class="n">${r.test.profit_factor > 20 ? "> 20" : r.test.profit_factor.toFixed(2)}</td><td class="n">${Math.round(r.test.low).toLocaleString()}</td></tr>`).join("");
 
+$("costs").innerHTML = D.gold
+  ? "ราคาทองจาก PAXG/USDT (เหรียญที่ผูกกับทอง 1 ออนซ์) ตัดช่วงเสาร์-อาทิตย์ออกเหมือนตลาด forex · คิด spread 0.30 ดอลลาร์ slippage 0.05 ดอลลาร์ต่อฝั่ง swap −6 ดอลลาร์ต่อ lot ต่อคืน · margin 1:100 โบรกปิดสถานะเมื่อ margin level ต่ำกว่า 50%"
+  : "คิดค่าธรรมเนียม 0.1% ต่อฝั่ง และ slippage 0.05% แล้ว ไม่ใช้เลเวอเรจ ราคาจาก Binance ทุกแท่งเทียน";
 const tip = $("tip");
 document.addEventListener("mousemove", e => {
   const t = e.target.closest("[data-tip]");

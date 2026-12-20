@@ -44,14 +44,14 @@ def write_dashboard(st, path=DOCS):
 
 
 def report(st):
-    cap = st["config"]["capital_thb"]
+    cap = st["config"]["capital"]
     print(f"เดือนที่ {st['month']} · อัปเดต {engine.fmt(st['clock'])} · สรุปครั้งถัดไป {engine.fmt(st['next_review'])}")
     print(f"ทีมที่อยู่ {len(st['teams'])} · ถูกยุบ {len(st['graveyard'])}")
     for t in sorted(st["teams"], key=lambda t: -t["equity"]):
         g = t["genome"]
         wk = t["equity"] / t["period_start_equity"] - 1
         print(f"  {t['id']:>4} gen{t['generation']} {g['symbol']:<8}{g['timeframe']:<3} {g['strategist']['strategy']:<20}"
-              f"{g['analyst']['filter']:<16} {t['equity']:>10,.0f} ฿  month {wk:+7.2%}  total {t['equity']/cap-1:+7.2%}  trades {t['n_trades']}")
+              f"{g['analyst']['filter']:<16} {t['equity']:>10,.0f} {engine.currency(st['config'])}  month {wk:+7.2%}  total {t['equity']/cap-1:+7.2%}  trades {t['n_trades']}")
     for r in st["reviews"][-5:]:
         print(f"  [เดือน {r['month']}] เจ๊ง {r['bust'] or '-'}  ยุบ {r['disbanded'] or '-'}  ตั้งใหม่ {r['spawned'] or '-'}  เหลือ {r['alive_after']}")
 

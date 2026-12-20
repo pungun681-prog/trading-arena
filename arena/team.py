@@ -29,6 +29,18 @@ for _k, _v in PLAYBOOKS.items():
     PARAM_RANGES[_k] = _v["ranges"]
 
 TRADER_RANGES = {"size": (0.3, 1.0, False), "stop_atr": (1.0, 4.0, False), "tp_atr": (1.5, 8.0, False)}
+# gold: the trader risks a % of the balance per trade (lot size follows, max 0.05 lot)
+GOLD_TRADER_RANGES = {"risk_pct": (0.005, 0.05, False), "stop_atr": (1.0, 4.0, False), "tp_atr": (1.5, 8.0, False)}
+
+
+def random_gold_genome(rng: random.Random, strategy):
+    from .gold import GOLD
+    g = random_genome(rng, strategy)
+    tfs = PLAYBOOKS[strategy].get("tf", TIMEFRAMES)
+    g.update({"market": "gold", "symbol": GOLD["symbol"], "timeframe": rng.choice(tfs)})
+    g["strategist"]["allow_short"] = rng.random() < 0.7
+    g["trader"] = {k: _rand(rng, *v) for k, v in GOLD_TRADER_RANGES.items()}
+    return g
 
 
 def _rand(rng, lo, hi, is_int):
@@ -71,13 +83,14 @@ def mutate(genome, rng: random.Random, strength=0.2):
     for k, (lo, hi, is_int) in PARAM_RANGES[s["strategy"]].items():
         s["params"][k] = jitter(s["params"][k], lo, hi, is_int)
     _fix_order(s["params"])
-    for k, (lo, hi, is_int) in TRADER_RANGES.items():
+    gold = g.get("market") == "gold"
+    for k, (lo, hi, is_int) in (GOLD_TRADER_RANGES if gold else TRADER_RANGES).items():
         g["trader"][k] = jitter(g["trader"][k], lo, hi, is_int)
     if rng.random() < 0.15:
         g["analyst"]["filter"] = rng.choice(FILTERS)
     if rng.random() < 0.10:
         s["allow_short"] = not s["allow_short"]
-    if rng.random() < 0.15:  # try the same playbook on another market
+    if not gold and rng.random() < 0.15:  # try the same playbook on another market
         g["symbol"] = rng.choice(SYMBOLS)
     return g
 

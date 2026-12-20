@@ -19,22 +19,23 @@ def team_row(t, cap):
     g = t["genome"]
     return {
         "id": t["id"], "parent": t["parent"], "gen": t["generation"], "born": fmt(t["born"]),
-        "symbol": g["symbol"].replace("USDT", ""), "tf": g["timeframe"],
+        "symbol": "XAUUSD" if g.get("market") == "gold" else g["symbol"].replace("USDT", ""), "tf": g["timeframe"],
         "strategist": (PLAYBOOKS[g["strategist"]["strategy"]]["name"] if g["strategist"]["strategy"] in PLAYBOOKS else STRAT_TH[g["strategist"]["strategy"]]) + (" (ชอร์ตได้)" if g["strategist"]["allow_short"] else ""),
         "params": g["strategist"]["params"],
         "analyst": FILTER_TH[g["analyst"]["filter"]],
-        "trader": f"ไม้ละ {g['trader']['size']:.0%} · SL {g['trader']['stop_atr']:.1f} ATR · TP {g['trader']['tp_atr']:.1f} ATR",
+        "trader": (f"เสี่ยง {g['trader']['risk_pct']:.1%}/ไม้ (สูงสุด 0.05 lot)" if "risk_pct" in g["trader"] else f"ไม้ละ {g['trader']['size']:.0%}")
+                  + f" · SL {g['trader']['stop_atr']:.1f} ATR · TP {g['trader']['tp_atr']:.1f} ATR",
         "equity": round(t["equity"], 2), "total": round(t["equity"] / cap - 1, 4),
         "week": round(t["equity"] / t["period_start_equity"] - 1, 4) if "died" not in t else None,
         "trades": t["n_trades"], "winrate": round(t["wins"] / t["n_trades"], 3) if t["n_trades"] else None,
-        "open": ({"dir": t["position"]["dir"], "entry": t["position"]["entry"]} if t.get("position") else None),
+        "open": ({"dir": t["position"]["dir"], "entry": t["position"]["entry"], "lots": t["position"].get("lots")} if t.get("position") else None),
         "died_week": t.get("died_month"), "cause": t.get("cause"), "weekly": t["monthly"],
         "last_trades": t["trades"][-5:],
     }
 
 
-def build(st, title="สนามแข่งทีมเทรดอัตโนมัติ"):
-    cap = st["config"]["capital_thb"]
+def build(st, title="สนามแข่ง 10 ทีมเทรดทอง"):
+    cap = st["config"]["capital"]
     payload = {
         "title": title, "updated": fmt(st["clock"]), "week": st["month"], "next_review": fmt(st["next_review"]),
         "config": st["config"],
@@ -105,7 +106,8 @@ svg text{fill:var(--text-secondary);font-size:11px}
 const D = __DATA__;
 const $ = id => document.getElementById(id);
 const pct = v => v == null ? "–" : (v >= 0 ? "+" : "") + (v * 100).toFixed(2) + "%";
-const thb = v => v.toLocaleString("th-TH", {maximumFractionDigits: 0}) + " ฿";
+const CUR = D.config.market === "gold" ? " USD" : " ฿";
+const thb = v => v.toLocaleString("th-TH", {maximumFractionDigits: 0}) + CUR;
 const cls = v => v == null ? "" : v > 0 ? "up" : v < 0 ? "down" : "";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -128,7 +130,7 @@ function roles(t) {
   <span class="role">📊 วิเคราะห์: <b>${esc(t.analyst)}</b></span>
   <span class="role">💹 เทรด: <b>${esc(t.trader)}</b></span>`;
 }
-const pos = t => t.open ? `<span class="chip">${t.open.dir > 0 ? "Long" : "Short"} @ ${t.open.entry.toPrecision(6)}</span>` : `<span class="sub">ไม่มีสถานะ</span>`;
+const pos = t => t.open ? `<span class="chip">${t.open.dir > 0 ? "Buy" : "Sell"} ${t.open.lots ? t.open.lots.toFixed(2) + " lot " : ""}@ ${t.open.entry.toPrecision(6)}</span>` : `<span class="sub">ไม่มีสถานะ</span>`;
 
 $("alive").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมาชิก 3 ฝ่าย</th><th>สถานะ</th><th class="n">เงิน</th><th class="n">เดือนนี้</th><th class="n">รวม</th><th class="n">ไม้ / ชนะ</th></tr>` +
   alive.map(t => `<tr><td><b>${t.id}</b><div class="sub">รุ่น ${t.gen}${t.parent ? " · ลูกของ " + t.parent : ""}</div></td>
@@ -146,13 +148,15 @@ $("events").innerHTML = D.events.map(e => `<tr><td class="sub" style="white-spac
 
 const c = D.config;
 $("rules").innerHTML = [
-  `เริ่ม ${c.initial_teams} ทีม ทีมละ 3 ฝ่าย (กลยุทธ์ · วิเคราะห์ข้อมูล · เทรด) ได้ทุนทีมละ ${c.capital_thb.toLocaleString()} บาท`,
-  `เงินของทีมเหลือต่ำกว่า ${c.bust_below_thb.toLocaleString()} บาทเมื่อไหร่ = เจ๊ง ออกจากการแข่งทันที`,
+  `เริ่ม ${c.initial_teams} ทีม ทีมละ 3 ฝ่าย (กลยุทธ์ · วิเคราะห์ข้อมูล · เทรด) ได้ทุนทีมละ ${thb(c.capital)}`,
+  c.market === "gold" ? `เทรดทองคำ XAUUSD แบบบัญชี forex ไม้ 0.01–0.05 lot · margin 1:100 · เงินไม่พอวาง margin 0.01 lot = เงินหมด ออกจากการแข่งทันที`
+                      : `เงินของทีมเหลือต่ำกว่า ${thb(c.bust_below_thb)} เมื่อไหร่ = เจ๊ง ออกจากการแข่งทันที`,
   `สรุปผลทุกวันที่ 1 ของเดือน 00:00 น. (เวลาไทย)`,
   ...(c.disband_after_losing_months ? [`ขาดทุนติดต่อกัน ${c.disband_after_losing_months} เดือน → ยุบทีม`] : []),
-  ...c.spawn_rules.map(r => `ผลตอบแทนเดือน ≥ ${pct(r.min_return)} → ตั้งทีมใหม่ ${r.new_teams} ทีม (ทีมลูกได้สูตรของทีมแม่ที่ปรับเล็กน้อย และได้ทุนใหม่ ${c.capital_thb.toLocaleString()} บาท)`),
+  ...c.spawn_rules.map(r => `ผลตอบแทนเดือน ≥ ${pct(r.min_return)} → ตั้งทีมใหม่ ${r.new_teams} ทีม (ทีมลูกได้สูตรของทีมแม่ที่ปรับเล็กน้อย และได้ทุนใหม่ ${thb(c.capital)})`),
   c.min_teams ? `ถ้าเหลือน้อยกว่า ${c.min_teams} ทีม จะตั้งทีมสุ่มใหม่เติมให้ครบ` : `ไม่มีการเติมทีมอัตโนมัติ (ยุบหมดคือจบ)`,
-  `ค่าธรรมเนียม 0.1% ต่อฝั่ง + slippage 0.05% · ไม่ใช้เลเวอเรจ · เป็นการเทรดกระดาษ (paper trade) ไม่มีเงินจริง`,
+  c.market === "gold" ? `spread 0.30 + slippage 0.05 ดอลลาร์ต่อฝั่ง · swap ทุกคืน · เป็นการเทรดกระดาษ (paper trade) ไม่มีเงินจริง`
+                      : `ค่าธรรมเนียม 0.1% ต่อฝั่ง + slippage 0.05% · ไม่ใช้เลเวอเรจ · เป็นการเทรดกระดาษ (paper trade) ไม่มีเงินจริง`,
 ].map(x => `<li>${x}</li>`).join("");
 
 // ---- weekly diverging bar chart

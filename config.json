@@ -1,11 +1,18 @@
 {
+  "market": "gold",
   "initial_teams": 10,
-  "capital_thb": 10000,
+  "capital": 1000,
   "bust_below_thb": 1000,
   "disband_after_losing_months": 0,
   "spawn_rules": [
-    {"min_return": 1.0, "new_teams": 2},
-    {"min_return": 0.5, "new_teams": 1}
+    {
+      "min_return": 1.0,
+      "new_teams": 2
+    },
+    {
+      "min_return": 0.5,
+      "new_teams": 1
+    }
   ],
   "min_teams": 0,
   "max_teams": 60,

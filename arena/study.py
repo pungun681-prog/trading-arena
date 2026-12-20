@@ -15,10 +15,13 @@ from datetime import datetime
 from . import data
 from .engine import BKK, WARMUP, next_month_bkk, run_team
 from .playbooks import PLAYBOOKS
-from .team import SYMBOLS, TIMEFRAMES, random_genome
+from . import gold as gx
+from .playbooks import GOLD_TEAMS
+from .team import SYMBOLS, TIMEFRAMES, random_genome, random_gold_genome
 
 CACHE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "state", "candles")
 _CANDLES = {}
+CAPITAL = {"gold": 1_000.0, "crypto": 10_000.0}
 
 
 def candles(symbol, tf, start, end):
@@ -30,6 +33,8 @@ def candles(symbol, tf, start, end):
                 _CANDLES[path] = json.load(fh)
         else:
             cs = data.fetch_klines(symbol, tf, start - WARMUP * data.TF_MS[tf], end)
+            if symbol == gx.GOLD["symbol"]:
+                cs = gx.forex_hours(cs)
             with open(path, "w") as fh:
                 json.dump(cs, fh)
             _CANDLES[path] = cs
@@ -37,14 +42,15 @@ def candles(symbol, tf, start, end):
 
 
 def backtest(genome, start, end, span):
+    cap = CAPITAL["gold" if genome.get("market") == "gold" else "crypto"]
     """Run one version from `start` to `end`. `span` = (first, last) of the cached candle file."""
     cs = candles(genome["symbol"], genome["timeframe"], *span)
-    team = {"born": start, "genome": genome, "cash": 10_000.0, "position": None, "last_t": None, "bust_below": 1_000,
-            "equity": 10_000.0, "trades": [], "n_trades": 0, "wins": 0, "curve": [[start, 10_000.0]]}
+    team = {"born": start, "genome": genome, "cash": cap, "position": None, "last_t": None, "bust_below": cap / 10,
+            "equity": cap, "trades": [], "n_trades": 0, "wins": 0, "curve": [[start, cap]]}
     pnls = []
     team["_pnls"] = pnls
     run_team(team, cs, end)
-    return metrics(team, pnls, start, end, cs)
+    return metrics(team, pnls, start, end, cs, cap)
 
 
 def _month_starts(start, end):
@@ -55,7 +61,7 @@ def _month_starts(start, end):
     return out + [end]
 
 
-def metrics(team, pnls, start, end, cs):
+def metrics(team, pnls, start, end, cs, cap):
     curve = team["curve"] + [[end, team["equity"]]]
     peak, mdd = curve[0][1], 0.0
     low = min(eq for _, eq in curve)
@@ -64,7 +70,7 @@ def metrics(team, pnls, start, end, cs):
         mdd = max(mdd, 1 - eq / peak)
     # monthly returns on the 1st of each month (Bangkok time)
     bounds = _month_starts(start, end)
-    months, labels, j, prev = [], [], 0, 10_000.0
+    months, labels, j, prev = [], [], 0, cap
     for b in bounds[1:]:
         while j + 1 < len(curve) and curve[j + 1][0] <= b:
             j += 1
@@ -84,7 +90,7 @@ def metrics(team, pnls, start, end, cs):
     bh = inside[-1]["c"] / inside[0]["o"] - 1 if inside else 0.0
     bust = team.get("bust_t")
     return {
-        "return": team["equity"] / 10_000 - 1, "equity": round(team["equity"], 2), "max_dd": mdd,
+        "return": team["equity"] / cap - 1, "capital": cap, "equity": round(team["equity"], 2), "max_dd": mdd,
         "low": round(low, 2), "trades": len(pnls),
         "winrate": sum(p > 0 for p in pnls) / len(pnls) if pnls else 0.0,
         "profit_factor": gains / losses if losses else (99.0 if gains else 0.0),
@@ -107,12 +113,12 @@ def score(m):
 
 
 def _study_one(args):
-    key, n_trials, seed, train, test, span = args
+    key, n_trials, seed, train, test, span, market = args
     rng = random.Random(f"{seed}-{key}")
     best = None
     tried = 0
     for _ in range(n_trials):
-        g = random_genome(rng, strategy=key)
+        g = random_gold_genome(rng, key) if market == "gold" else random_genome(rng, strategy=key)
         g["analyst"]["filter"] = rng.choice(["none", "none", "volatility_band", "adx_trending", "trend_ema200"]) \
             if key in ("double_revert", "squeeze", "supertrend") else "none"
         m = backtest(g, *train, span)
@@ -125,7 +131,7 @@ def _study_one(args):
             "genome": g, "train": m_train, "test": m_test, "trials": tried}
 
 
-def run_study(train_months=12, test_months=24, n_trials=150, seed=1, workers=4):
+def run_study(train_months=12, test_months=24, n_trials=150, seed=1, workers=4, market="gold"):
     now = datetime.now(BKK)
     def month_start(back):
         y, m = now.year, now.month - back
@@ -136,10 +142,13 @@ def run_study(train_months=12, test_months=24, n_trials=150, seed=1, workers=4):
     mid = month_start(test_months)
     start = month_start(test_months + train_months)
     span = (start, end)
-    for s_ in SYMBOLS:            # download once, before forking workers
+    symbols = [gx.GOLD["symbol"]] if market == "gold" else SYMBOLS
+    for s_ in symbols:            # download once, before forking workers
         for tf in TIMEFRAMES:
             candles(s_, tf, *span)
-    jobs = [(k, n_trials, seed, (start, mid), (mid, end), span) for k in PLAYBOOKS]
+    keys = GOLD_TEAMS if market == "gold" else list(PLAYBOOKS)
+    jobs = [(k, n_trials, seed, (start, mid), (mid, end), span, market) for k in keys]
     with ProcessPoolExecutor(workers) as ex:
         results = list(ex.map(_study_one, jobs))
-    return {"train": [start, mid], "test": [mid, end], "trials": n_trials, "teams": results}
+    return {"train": [start, mid], "test": [mid, end], "trials": n_trials, "market": market,
+            "gold": gx.GOLD if market == "gold" else None, "capital": CAPITAL[market], "teams": results}

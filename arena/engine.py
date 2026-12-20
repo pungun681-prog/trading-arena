@@ -5,6 +5,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from . import data
+from . import gold as gx
 from .team import Analyst, Strategist, Trader, compute_features, mutate, random_genome
 
 BKK = timezone(timedelta(hours=7))
@@ -13,7 +14,8 @@ WARMUP = 300  # candles of history each team needs before it can trade
 
 DEFAULT_CONFIG = {
     "initial_teams": 10,
-    "capital_thb": 10_000,
+    "market": "gold",
+    "capital": 1_000,            # USD for gold, baht for crypto
     # a team whose money falls below this is bust (เจ๊ง) and leaves at once
     "bust_below_thb": 1_000,
     # monthly review (1st of each month, 00:00 Bangkok)
@@ -62,8 +64,12 @@ def new_arena(config=None, start_ms=None, genomes=None):
     for i in range(cfg["initial_teams"]):
         g = genomes[i] if genomes and i < len(genomes) else random_genome(rng)
         _add_team(st, g, parent=None, born=start)
-    _log(st, start, f"เปิดสนาม: ตั้ง {cfg['initial_teams']} ทีม ทีมละ {cfg['capital_thb']:,} บาท")
+    _log(st, start, f"เปิดสนาม: ตั้ง {cfg['initial_teams']} ทีม ทีมละ {cfg['capital']:,} {currency(cfg)}")
     return st
+
+
+def currency(cfg):
+    return "USD" if cfg.get("market") == "gold" else "บาท"
 
 
 def _rng(st):
@@ -74,7 +80,7 @@ def _rng(st):
 def _add_team(st, genome, parent, born):
     tid = f"T{st['next_id']:02d}"
     st["next_id"] += 1
-    cap = st["config"]["capital_thb"]
+    cap = st["config"]["capital"]
     gen = 1 if parent is None else parent["generation"] + 1
     team = {
         "id": tid, "parent": parent["id"] if parent else None, "generation": gen, "born": born,
@@ -138,14 +144,101 @@ def _open(team, direction, price, atr, t):
 
 def mark(team, price):
     pos = team["position"]
-    team["equity"] = team["cash"] + (_pos_value(pos, price) if pos else 0.0)
+    if team["genome"].get("market") == "gold":
+        team["equity"] = team["cash"] + (gx.floating_thb(pos, price) if pos else 0.0)
+    else:
+        team["equity"] = team["cash"] + (_pos_value(pos, price) if pos else 0.0)
     return team["equity"]
+
+
+def _record(team, pos, t, exit_px, pnl, reason):
+    team["n_trades"] += 1
+    team["wins"] += pnl > 0
+    tr = {"open": pos["t"], "close": t, "dir": pos["dir"], "entry": round(pos["entry"], 6),
+          "exit": round(exit_px, 6), "pnl": round(pnl, 2), "reason": reason}
+    if "lots" in pos:
+        tr["lots"] = pos["lots"]
+    team["trades"].append(tr)
+    team["trades"] = team["trades"][-50:]
+    if "_pnls" in team:
+        team["_pnls"].append(pnl)
+    team["position"] = None
+
+
+def _close_gold(team, price, t, reason):
+    pos = team["position"]
+    pnl = gx.floating_thb(pos, price)
+    team["cash"] += pnl
+    _record(team, pos, t, price, pnl, reason)
+
+
+def _open_gold(team, direction, price, atr, t):
+    tr = team["genome"]["trader"]
+    dist = tr["stop_atr"] * atr
+    lots = gx.lot_size(team["cash"], tr["risk_pct"], dist, price)
+    if lots <= 0:
+        return
+    fill = gx.open_fill(price, direction)
+    team["position"] = {"dir": direction, "entry": fill, "lots": lots, "t": t, "swap": 0.0,
+                        "stop": fill - direction * dist, "tp": fill + direction * tr["tp_atr"] * atr}
+
+
+def run_team_gold(team, candles, until_ms):
+    """Same 3 roles, on a forex-style gold account (lots, spread, swap, margin stop-out)."""
+    if team.get("bust_t"):
+        return
+    g = team["genome"]
+    step = data.TF_MS[g["timeframe"]]
+    feats = compute_features(candles, g)
+    last_price = None
+    for i, k in enumerate(candles):
+        if k["t"] + step > until_ms:
+            break
+        last_price = k["c"]
+        if team["last_t"] is not None and k["t"] <= team["last_t"]:
+            continue
+        if k["t"] < team["born"] - step:
+            continue
+        team["last_t"] = k["t"]
+        close_t = k["t"] + step
+        pos = team["position"]
+        if pos:
+            d = pos["dir"]
+            so = gx.stopout_price(team["cash"], pos)
+            # whichever is closer to the entry fires first: the team's stop or the broker's stop-out
+            stop, why = (pos["stop"], "stop") if (pos["stop"] - so) * d > 0 else (so, "stopout")
+            if (d == 1 and k["l"] <= stop) or (d == -1 and k["h"] >= stop):
+                _close_gold(team, stop if (k["o"] - stop) * d > 0 else k["o"], close_t, why)
+            elif (d == 1 and k["h"] >= pos["tp"]) or (d == -1 and k["l"] <= pos["tp"]):
+                _close_gold(team, pos["tp"] if (pos["tp"] - k["o"]) * d > 0 else k["o"], close_t, "tp")
+            elif gx.crosses_rollover(k["t"], step):
+                pos["swap"] += gx.GOLD["swap_usd_per_lot_night"] * pos["lots"] * gx.GOLD["usd_thb"]
+        if i >= WARMUP // 2:
+            current = team["position"]["dir"] if team["position"] else 0
+            want = Strategist.signal(g["strategist"], feats, i, current)
+            if want != current:
+                if current != 0:
+                    _close_gold(team, k["c"], close_t, "signal")
+                if want != 0 and Analyst.approve(g["analyst"], feats, i, want) and feats["atr"][i]:
+                    _open_gold(team, want, k["c"], feats["atr"][i], close_t)
+        eq = mark(team, k["c"])
+        if close_t - team["curve"][-1][0] >= 4 * 3_600_000:
+            team["curve"].append([close_t, round(eq, 2)])
+        if not team["position"] and not gx.can_trade(team["cash"], k["c"]):
+            team["bust_t"] = close_t          # cannot pay the margin of 0.01 lot: เจ๊ง
+            team["curve"].append([close_t, round(team["equity"], 2)])
+            break
+    if last_price is not None:
+        team["last_price"] = last_price
+        mark(team, last_price)
 
 
 def run_team(team, candles, until_ms):
     """Feed the team every closed candle it has not seen yet, up to `until_ms`."""
     g = team["genome"]
     step = data.TF_MS[g["timeframe"]]
+    if g.get("market") == "gold":
+        return run_team_gold(team, candles, until_ms)
     if team.get("bust_t"):
         return
     feats = compute_features(candles, g)
@@ -210,6 +303,8 @@ class CandleBook:
             candles = data.synthetic_klines(symbol, tf, start, end)
         else:
             candles = data.fetch_klines(symbol, tf, start, end)
+        if symbol == gx.GOLD["symbol"]:
+            candles = gx.forex_hours(candles)
         self.cache[key] = {"start": start, "end": end, "candles": candles}
         return candles
 
@@ -223,13 +318,17 @@ def advance(st, until_ms, book):
     for team in [t for t in st["teams"] if t.get("bust_t")]:
         st["teams"].remove(team)
         team.update({"died": team["bust_t"], "died_month": st["month"], "cause": "bust",
-                     "final_return": round(team["equity"] / st["config"]["capital_thb"] - 1, 4)})
+                     "final_return": round(team["equity"] / st["config"]["capital"] - 1, 4)})
         st["graveyard"].append(team)
-        _log(st, team["bust_t"], f"{team['id']} เจ๊ง: เงินเหลือ {team['equity']:,.0f} บาท")
+        _log(st, team["bust_t"], f"{team['id']} เงินหมด: เหลือ {team['equity']:,.0f} {currency(st['config'])}")
     st["clock"] = max(st["clock"], until_ms)
 
 
 # ---------------------------------------------------------------- monthly review
+
+def g_is_gold(team):
+    return team["genome"].get("market") == "gold"
+
 
 def review(st, t):
     """Monthly review on the 1st of each month."""
@@ -244,10 +343,10 @@ def review(st, t):
         limit = cfg["disband_after_losing_months"]
         if limit and team["lose_streak"] >= limit:
             if team["position"]:
-                _close(team, team["last_price"], t, "disband")
+                (_close_gold if g_is_gold(team) else _close)(team, team["last_price"], t, "disband")
                 mark(team, team["last_price"])
             team.update({"died": t, "died_month": st["month"], "cause": "losing_months",
-                         "final_return": round(team["equity"] / cfg["capital_thb"] - 1, 4)})
+                         "final_return": round(team["equity"] / cfg["capital"] - 1, 4)})
             disbanded.append(team)
             continue
         survivors.append(team)
