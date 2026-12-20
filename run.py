@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""สนามแข่งทีมเทรดอัตโนมัติ (paper trading)
+
+  python run.py study                ให้ 10 ทีมไปเรียน (backtest) แล้วสอบกับข้อมูลที่ไม่เคยเห็น → docs/backtest.html
+  python run.py init                 ตั้ง 10 ทีมจากผลการเรียน แล้วเริ่ม forward test จากตอนนี้
+  python run.py tick                 อัปเดตทุกทีมถึงแท่งเทียนล่าสุด (สรุปผลรายสัปดาห์ให้อัตโนมัติ)
+  python run.py replay --weeks 8     จำลองการแข่งย้อนหลัง เพื่อดูว่ากติกาให้ผลแบบไหน
+  python run.py report               พิมพ์สรุปในเทอร์มินัล
+
+เพิ่ม --offline เพื่อใช้ข้อมูลราคาจำลอง (ใช้ทดสอบโค้ดตอนไม่มีอินเทอร์เน็ต)
+"""
+import argparse
+import json
+import os
+import sys
+
+from arena import dashboard, engine, report as study_report
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STATE = os.path.join(HERE, "state", "arena.json")
+CONFIG = os.path.join(HERE, "config.json")
+DOCS = os.path.join(HERE, "docs", "index.html")
+STUDY = os.path.join(HERE, "state", "study.json")
+
+
+def study_genomes():
+    if not os.path.exists(STUDY):
+        return None
+    with open(STUDY, encoding="utf-8") as fh:
+        return [t["genome"] for t in json.load(fh)["teams"]]
+
+
+def load_config():
+    if os.path.exists(CONFIG):
+        with open(CONFIG, encoding="utf-8") as fh:
+            return json.load(fh)
+    return {}
+
+
+def write_dashboard(st, path=DOCS):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(dashboard.build(st))
+
+
+def report(st):
+    cap = st["config"]["capital_thb"]
+    print(f"สัปดาห์ที่ {st['week']} · อัปเดต {engine.fmt(st['clock'])} · สรุปครั้งถัดไป {engine.fmt(st['next_review'])}")
+    print(f"ทีมที่อยู่ {len(st['teams'])} · ถูกยุบ {len(st['graveyard'])}")
+    for t in sorted(st["teams"], key=lambda t: -t["equity"]):
+        g = t["genome"]
+        wk = t["equity"] / t["week_start_equity"] - 1
+        print(f"  {t['id']:>4} gen{t['generation']} {g['symbol']:<8}{g['timeframe']:<3} {g['strategist']['strategy']:<20}"
+              f"{g['analyst']['filter']:<16} {t['equity']:>10,.0f} ฿  week {wk:+7.2%}  total {t['equity']/cap-1:+7.2%}  trades {t['n_trades']}")
+    for r in st["reviews"][-5:]:
+        print(f"  [สัปดาห์ {r['week']}] ยุบ {r['disbanded'] or '-'}  ตั้งใหม่ {r['spawned'] or '-'}  เหลือ {r['alive_after']}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["study", "init", "tick", "replay", "report"])
+    ap.add_argument("--weeks", type=int, default=8)
+    ap.add_argument("--trials", type=int, default=150, help="จำนวนแบบที่แต่ละทีมลองตอนเรียน")
+    ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--force", action="store_true", help="init ทับสนามเดิม")
+    a = ap.parse_args()
+    book = engine.CandleBook(offline=a.offline)
+
+    if a.cmd == "study":
+        from arena.study import run_study
+        res = run_study(n_trials=a.trials)
+        os.makedirs(os.path.dirname(STUDY), exist_ok=True)
+        with open(STUDY, "w", encoding="utf-8") as fh:
+            json.dump(res, fh, ensure_ascii=False)
+        with open(os.path.join(HERE, "docs", "backtest.html"), "w", encoding="utf-8") as fh:
+            fh.write(study_report.build(res))
+        for t in sorted(res["teams"], key=lambda t: -t["test"]["return"]):
+            print(f"{t['name']:<20} เรียน {t['train']['return']:+7.1%}  สอบ {t['test']['return']:+7.1%}  "
+                  f"ขาดทุนสูงสุด {t['test']['max_dd']:.1%}  ไม้ {t['test']['trades']}")
+        print("report: docs/backtest.html")
+
+    elif a.cmd == "init":
+        if os.path.exists(STATE) and not a.force:
+            sys.exit("มีสนามอยู่แล้ว ใช้ --force ถ้าต้องการเริ่มใหม่")
+        st = engine.new_arena(load_config(), genomes=study_genomes())
+        engine.advance(st, st["clock"], book)  # load warm-up history
+        os.makedirs(os.path.dirname(STATE), exist_ok=True)
+        engine.save(st, STATE)
+        write_dashboard(st)
+        report(st)
+
+    elif a.cmd == "tick":
+        st = engine.load(STATE)
+        engine.run_until(st, engine.now_ms(), book)
+        engine.save(st, STATE)
+        write_dashboard(st)
+        report(st)
+
+    elif a.cmd == "replay":
+        end = engine.next_monday_bkk(engine.now_ms()) - engine.WEEK_MS  # last Monday 00:00
+        start = end - a.weeks * engine.WEEK_MS
+        st = engine.new_arena(load_config(), start_ms=start, genomes=study_genomes())
+        st["simulated"] = True
+        engine.run_until(st, end, book)
+        out = os.path.join(HERE, "docs", "replay.html")
+        write_dashboard(st, out)
+        engine.save(st, os.path.join(HERE, "state", "replay.json"))
+        report(st)
+        print("dashboard:", out)
+
+    elif a.cmd == "report":
+        report(engine.load(STATE))
+
+
+if __name__ == "__main__":
+    main()

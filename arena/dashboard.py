@@ -1,0 +1,196 @@
+"""Builds a single static HTML dashboard from the arena state."""
+import html
+import json
+
+from .engine import fmt
+
+STRAT_TH = {
+    "ema_cross": "EMA ตัดกัน", "rsi_reversion": "RSI กลับตัว", "bollinger_reversion": "Bollinger กลับตัว",
+    "donchian_breakout": "Donchian เบรกเอาต์", "macd": "MACD", "momentum": "โมเมนตัม",
+}
+FILTER_TH = {
+    "none": "ไม่กรอง", "trend_ema200": "ตามเทรนด์ EMA200", "adx_trending": "เทรดเฉพาะตลาดมีเทรนด์",
+    "adx_ranging": "เทรดเฉพาะตลาดไซด์เวย์", "volatility_band": "กรองความผันผวน",
+}
+
+
+def team_row(t, cap):
+    g = t["genome"]
+    return {
+        "id": t["id"], "parent": t["parent"], "gen": t["generation"], "born": fmt(t["born"]),
+        "symbol": g["symbol"].replace("USDT", ""), "tf": g["timeframe"],
+        "strategist": STRAT_TH[g["strategist"]["strategy"]] + (" (ชอร์ตได้)" if g["strategist"]["allow_short"] else ""),
+        "params": g["strategist"]["params"],
+        "analyst": FILTER_TH[g["analyst"]["filter"]],
+        "trader": f"ไม้ละ {g['trader']['size']:.0%} · SL {g['trader']['stop_atr']:.1f} ATR · TP {g['trader']['tp_atr']:.1f} ATR",
+        "equity": round(t["equity"], 2), "total": round(t["equity"] / cap - 1, 4),
+        "week": round(t["equity"] / t["week_start_equity"] - 1, 4) if "died" not in t else None,
+        "trades": t["n_trades"], "winrate": round(t["wins"] / t["n_trades"], 3) if t["n_trades"] else None,
+        "open": ({"dir": t["position"]["dir"], "entry": t["position"]["entry"]} if t.get("position") else None),
+        "died_week": t.get("died_week"), "weekly": t["weekly"],
+        "last_trades": t["trades"][-5:],
+    }
+
+
+def build(st, title="สนามแข่งทีมเทรดอัตโนมัติ"):
+    cap = st["config"]["capital_thb"]
+    payload = {
+        "title": title, "updated": fmt(st["clock"]), "week": st["week"], "next_review": fmt(st["next_review"]),
+        "config": st["config"],
+        "alive": [team_row(t, cap) for t in st["teams"]],
+        "dead": [team_row(t, cap) for t in st["graveyard"]],
+        "reviews": [{"week": r["week"], "t": fmt(r["t"]), "rows": r["rows"], "disbanded": r["disbanded"],
+                     "spawned": r["spawned"], "refill": r.get("refill", []), "alive_after": r["alive_after"]}
+                    for r in st["reviews"]],
+        "events": [{"t": fmt(e["t"]), "msg": e["msg"]} for e in st["events"][-40:]][::-1],
+        "simulated": st.get("simulated", False),
+    }
+    data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    return TEMPLATE.replace("__TITLE__", html.escape(title)).replace("__DATA__", data)
+
+
+TEMPLATE = r"""<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+.viz-root{color-scheme:light;--surface-0:#f7f7f5;--surface-1:#ffffff;--border:#e4e4e0;--text-primary:#191919;--text-secondary:#666666;
+--pos:#257de0;--neg:#ec4647;--grid:#ececec;--good:#0aac23;--critical:#dc3c3d;--chip:#f0f0ee}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--surface-0:#111;--surface-1:#191919;--border:#2c2c2c;
+--text-primary:#efefef;--text-secondary:#9c9c9c;--pos:#338ced;--neg:#eb6263;--grid:#2a2a2a;--chip:#242424}}
+*{box-sizing:border-box}body{margin:0}
+.viz-root{font:14px/1.5 system-ui,-apple-system,"Noto Sans Thai","Segoe UI",sans-serif;background:var(--surface-0);color:var(--text-primary);min-height:100vh;padding:24px}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 10px}
+.sub{color:var(--text-secondary);font-size:13px}
+.banner{background:var(--chip);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin:12px 0;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.tile .k{color:var(--text-secondary);font-size:12px}.tile .v{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;color:var(--text-secondary);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--good)}.down{color:var(--critical)}
+.role{display:block;font-size:12px;color:var(--text-secondary)}.role b{color:var(--text-primary);font-weight:500}
+.chip{display:inline-block;background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12px}
+.rules li{margin:2px 0}
+svg text{fill:var(--text-secondary);font-size:11px}
+#tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:9}
+.weeksel{margin-bottom:8px}select{font:inherit;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
+</style></head>
+<body><div class="viz-root"><div class="wrap">
+<h1 id="title"></h1><div class="sub" id="sub"></div>
+<div id="banner"></div>
+<div class="tiles" id="tiles"></div>
+
+<h2>ผลตอบแทนรายสัปดาห์ของแต่ละทีม</h2>
+<div class="card"><div class="weeksel">สัปดาห์: <select id="wk"></select> <span class="sub" id="wkinfo"></span></div><div id="chart"></div></div>
+
+<h2>ทีมที่ยังอยู่ (เรียงตามผลตอบแทนรวม)</h2>
+<div class="card"><table id="alive"></table></div>
+
+<h2>บันทึกเหตุการณ์</h2>
+<div class="card"><table id="events"></table></div>
+
+<h2>ทีมที่ถูกยุบ</h2>
+<div class="card"><table id="dead"></table></div>
+
+<h2>กติกา</h2>
+<div class="card"><ul class="rules" id="rules"></ul></div>
+<div id="tip"></div>
+</div></div>
+<script>
+const D = __DATA__;
+const $ = id => document.getElementById(id);
+const pct = v => v == null ? "–" : (v >= 0 ? "+" : "") + (v * 100).toFixed(2) + "%";
+const thb = v => v.toLocaleString("th-TH", {maximumFractionDigits: 0}) + " ฿";
+const cls = v => v == null ? "" : v > 0 ? "up" : v < 0 ? "down" : "";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+$("title").textContent = D.title;
+$("sub").textContent = `อัปเดต ${D.updated} (เวลาไทย) · สัปดาห์ที่ ${D.week} · สรุปผลครั้งถัดไป ${D.next_review}`;
+if (D.simulated) $("banner").innerHTML = `<div class="banner">⚠️ ข้อมูลชุดนี้เป็น<b>การจำลองย้อนหลัง</b> (replay) ไม่ใช่ forward test จริง</div>`;
+
+const alive = [...D.alive].sort((a, b) => b.total - a.total);
+const total = alive.reduce((s, t) => s + t.equity, 0);
+const best = alive[0];
+$("tiles").innerHTML = [
+  ["ทีมที่ยังอยู่", alive.length],
+  ["ถูกยุบไปแล้ว", D.dead.length],
+  ["เงินรวมของทีมที่อยู่", thb(total)],
+  ["ทีมนำ", best ? `${best.id} <span class="${cls(best.total)}" style="font-size:15px">${pct(best.total)}</span>` : "–"],
+].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+
+function roles(t) {
+  return `<span class="role">🧠 กลยุทธ์: <b>${esc(t.strategist)}</b> <span class="chip">${esc(Object.entries(t.params).map(([k,v])=>k+"="+v).join(" "))}</span></span>
+  <span class="role">📊 วิเคราะห์: <b>${esc(t.analyst)}</b></span>
+  <span class="role">💹 เทรด: <b>${esc(t.trader)}</b></span>`;
+}
+const pos = t => t.open ? `<span class="chip">${t.open.dir > 0 ? "Long" : "Short"} @ ${t.open.entry.toPrecision(6)}</span>` : `<span class="sub">ไม่มีสถานะ</span>`;
+
+$("alive").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมาชิก 3 ฝ่าย</th><th>สถานะ</th><th class="n">เงิน</th><th class="n">สัปดาห์นี้</th><th class="n">รวม</th><th class="n">ไม้ / ชนะ</th></tr>` +
+  alive.map(t => `<tr><td><b>${t.id}</b><div class="sub">รุ่น ${t.gen}${t.parent ? " · ลูกของ " + t.parent : ""}</div></td>
+  <td>${t.symbol}<div class="sub">${t.tf}</div></td><td>${roles(t)}</td><td>${pos(t)}</td>
+  <td class="n">${thb(t.equity)}</td><td class="n ${cls(t.week)}">${pct(t.week)}</td><td class="n ${cls(t.total)}">${pct(t.total)}</td>
+  <td class="n">${t.trades} / ${t.winrate == null ? "–" : (t.winrate * 100).toFixed(0) + "%"}</td></tr>`).join("") ||
+  `<tr><td colspan="8" class="sub">ไม่มีทีมเหลือแล้ว</td></tr>`;
+
+$("dead").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมาชิก 3 ฝ่าย</th><th class="n">ยุบสัปดาห์ที่</th><th class="n">เงินตอนยุบ</th><th class="n">รวม</th></tr>` +
+  [...D.dead].reverse().map(t => `<tr><td><b>${t.id}</b><div class="sub">รุ่น ${t.gen}${t.parent ? " · ลูกของ " + t.parent : ""}</div></td>
+  <td>${t.symbol} ${t.tf}</td><td>${roles(t)}</td><td class="n">${t.died_week}</td><td class="n">${thb(t.equity)}</td><td class="n ${cls(t.total)}">${pct(t.total)}</td></tr>`).join("") ||
+  `<tr><td colspan="6" class="sub">ยังไม่มีทีมถูกยุบ</td></tr>`;
+
+$("events").innerHTML = D.events.map(e => `<tr><td class="sub" style="white-space:nowrap">${e.t}</td><td>${esc(e.msg)}</td></tr>`).join("");
+
+const c = D.config;
+$("rules").innerHTML = [
+  `เริ่ม ${c.initial_teams} ทีม ทีมละ 3 ฝ่าย (กลยุทธ์ · วิเคราะห์ข้อมูล · เทรด) ได้ทุนทีมละ ${c.capital_thb.toLocaleString()} บาท`,
+  `สรุปผลทุกวันจันทร์ 00:00 น. (เวลาไทย)`,
+  `ผลตอบแทนสัปดาห์ต่ำกว่า ${pct(c.disband_if_week_return_below)} → ยุบทีม`,
+  ...c.spawn_rules.map(r => `ผลตอบแทนสัปดาห์ ≥ ${pct(r.min_return)} → ตั้งทีมใหม่ ${r.new_teams} ทีม (ทีมลูกได้สูตรของทีมแม่ที่ปรับเล็กน้อย และได้ทุนใหม่ ${c.capital_thb.toLocaleString()} บาท)`),
+  c.min_teams ? `ถ้าเหลือน้อยกว่า ${c.min_teams} ทีม จะตั้งทีมสุ่มใหม่เติมให้ครบ` : `ไม่มีการเติมทีมอัตโนมัติ (ยุบหมดคือจบ)`,
+  `ค่าธรรมเนียม 0.1% ต่อฝั่ง + slippage 0.05% · ไม่ใช้เลเวอเรจ · เป็นการเทรดกระดาษ (paper trade) ไม่มีเงินจริง`,
+].map(x => `<li>${x}</li>`).join("");
+
+// ---- weekly diverging bar chart
+const tip = $("tip");
+function showTip(e, h) { tip.innerHTML = h; tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 12, innerWidth - 220) + "px"; tip.style.top = (e.clientY + 12) + "px"; }
+function hideTip() { tip.style.display = "none"; }
+const wk = $("wk");
+wk.innerHTML = D.reviews.map((r, i) => `<option value="${i}">สัปดาห์ ${r.week} (${r.t})</option>`).reverse().join("") + `<option value="live">สัปดาห์นี้ (ยังไม่จบ)</option>`;
+function draw() {
+  let rows, info = "";
+  if (wk.value === "live") rows = D.alive.map(t => ({id: t.id, return: t.week, equity: t.equity}));
+  else {
+    const r = D.reviews[+wk.value]; rows = r.rows;
+    info = `ยุบ: ${r.disbanded.join(", ") || "–"} · ตั้งใหม่: ${r.spawned.join(", ") || "–"}`;
+  }
+  $("wkinfo").textContent = info;
+  rows = [...rows].sort((a, b) => b.return - a.return);
+  if (!rows.length) { $("chart").innerHTML = `<div class="sub">ยังไม่มีข้อมูล</div>`; return; }
+  const W = Math.max(Math.min($("chart").clientWidth || 900, 1100), 360), rowH = 22, padL = 48, padR = 70, H = rows.length * rowH + 28;
+  const mx = Math.max(0.01, ...rows.map(r => Math.abs(r.return)));
+  const x = v => padL + (W - padL - padR) / 2 + v / mx * (W - padL - padR) / 2;
+  const x0 = x(0);
+  let s = `<svg width="${W}" height="${H}" role="img" aria-label="ผลตอบแทนรายสัปดาห์">`;
+  [-1, -0.5, 0.5, 1].forEach(f => s += `<line x1="${x(f*mx)}" x2="${x(f*mx)}" y1="0" y2="${H-20}" stroke="var(--grid)"/><text x="${x(f*mx)}" y="${H-6}" text-anchor="middle">${pct(f*mx)}</text>`);
+  rows.forEach((r, i) => {
+    const y = i * rowH + 3, w = Math.abs(x(r.return) - x0), bx = Math.min(x0, x(r.return));
+    const col = r.return >= 0 ? "var(--pos)" : "var(--neg)";
+    s += `<g class="bar" data-i="${i}"><rect x="0" y="${y-2}" width="${W}" height="${rowH}" fill="transparent"/>
+      <text x="${padL-8}" y="${y+13}" text-anchor="end" style="fill:var(--text-primary)">${r.id}</text>
+      <rect x="${bx}" y="${y+2}" width="${Math.max(w,1)}" height="${rowH-8}" rx="3" fill="${col}"/>
+      <text x="${r.return >= 0 ? x(r.return)+6 : x0+6}" y="${y+13}">${pct(r.return)}</text></g>`;
+  });
+  s += `<line x1="${x0}" x2="${x0}" y1="0" y2="${H-20}" stroke="var(--text-secondary)"/></svg>`;
+  $("chart").innerHTML = s;
+  $("chart").querySelectorAll(".bar").forEach(g => {
+    const r = rows[+g.dataset.i];
+    g.addEventListener("mousemove", e => showTip(e, `<b>${r.id}</b><br>ผลตอบแทน ${pct(r.return)}<br>เงิน ${thb(r.equity)}`));
+    g.addEventListener("mouseleave", hideTip);
+  });
+}
+wk.onchange = draw; draw(); addEventListener("resize", draw);
+</script></body></html>
+"""

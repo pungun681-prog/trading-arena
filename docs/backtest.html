@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ผล backtest 10 ทีม</title>
+<meta name="claude:search" content="รายงานผลทดสอบย้อนหลัง (backtest) ของ 10 ทีมเทรดอัตโนมัติ แต่ละทีมมีสไตล์การเทรดของตัวเอง เรียนรู้จากข้อมูลช่วงแรกแล้วสอบกับข้อมูลที่ไม่เคยเห็น แสดงกำไร ขาดทุนสูงสุด อัตราชนะ และผลรายสัปดาห์เทียบกับกติกายุบทีม เป็นหน้ารายงานแบบบทความพร้อมกราฟแท่งและตาราง">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600&family=Noto+Serif+Thai:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#5f6370,#9ea1b3);
+--rule:light-dark(#e3e4ea,#262838);--acc:light-dark(#1d2bd8,#8f99ff);--pos:light-dark(#257de0,#338ced);--neg:light-dark(#ec4647,#eb6263);
+--zero:light-dark(#efefef,#383838);--band:light-dark(#f4f5fb,#141626)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:40px 20px 80px}
+h1{font:600 clamp(30px,4.6vw,50px)/1.12 Spectral,"Noto Serif Thai",serif;margin:0 0 14px;max-width:22ch}
+h2{font:600 26px/1.2 Spectral,"Noto Serif Thai",serif;margin:56px 0 6px}
+.lede{font-size:18px;max-width:68ch;color:var(--ink);margin:0}
+.note{color:var(--mute);font-size:14px;max-width:70ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0;margin:32px 0 0;border-top:2px solid var(--ink)}
+.fig{padding:16px 16px 16px 0;border-bottom:1px solid var(--rule)}
+.fig b{display:block;font:600 40px/1.1 Spectral,"Noto Serif Thai",serif;font-variant-numeric:tabular-nums}
+.fig span{color:var(--mute);font-size:14px}
+.fig b.acc{color:var(--acc)}
+.bars{margin-top:18px}
+.br{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.5em;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--rule)}
+.br .lab{font-weight:500;font-size:15px}.br .lab small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.track{position:relative;height:30px}
+.track .mid{position:absolute;left:50%;top:-5px;bottom:-5px;border-left:1px solid var(--mute)}
+.track .bar{position:absolute;top:4px;height:11px;border-radius:3px}
+.track .bh{position:absolute;top:18px;height:7px;border-radius:2px;background:var(--mute);opacity:.45}
+.br .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--mute);font-size:13px;margin-top:10px}
+.legend i{display:inline-block;width:14px;height:9px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px}
+th{text-align:left;font-weight:500;color:var(--mute);padding:8px 10px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--pos)}.down{color:var(--neg)}
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 32px;margin-top:10px}
+.card{border-top:1px solid var(--rule);padding:18px 0}
+.card h3{font:600 20px/1.3 Spectral,"Noto Serif Thai",serif;margin:0}
+.card .idea{color:var(--mute);font-size:14px;margin:2px 0 10px}
+.role{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px;font-size:14px;padding:3px 0}
+.role span:first-child{color:var(--mute)}
+.weeks{display:flex;gap:2px;margin-top:10px;flex-wrap:wrap}
+.weeks i{width:16px;height:16px;border-radius:2px;display:block}
+.stats{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-top:10px}
+.stats b{font-variant-numeric:tabular-nums}
+.callout{background:var(--band);padding:22px 24px;margin-top:20px;max-width:900px}
+.callout li{margin:6px 0}
+#tip{position:fixed;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:6px 10px;font-size:13px;display:none;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+@media(max-width:600px){table{font-size:13px}.br{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 4.6em}}
+</style></head><body>
+<main>
+<h1 id="h"></h1>
+<p class="lede" id="lede"></p>
+<p class="note" id="period"></p>
+<div class="figs" id="figs"></div>
+
+<h2>ผลสอบจริง: ช่วงที่ทีมไม่เคยเห็นข้อมูลมาก่อน</h2>
+<p class="note">แท่งสีคือกำไรหรือขาดทุนของทีม แท่งเทาบางด้านล่างคือผลถ้าแค่ซื้อเหรียญเดียวกันแล้วถือไว้เฉยๆ (buy &amp; hold) เพื่อเทียบว่าทีมทำได้ดีกว่าการไม่ทำอะไรหรือไม่</p>
+<div class="bars" id="bars"></div>
+<div class="legend"><span><i style="background:var(--pos)"></i>ทีมได้กำไร</span><span><i style="background:var(--neg)"></i>ทีมขาดทุน</span><span><i style="background:var(--mute);opacity:.45"></i>ซื้อแล้วถือ</span></div>
+
+<h2>ถ้าใช้กติกาเดิม: ขาดทุนสัปดาห์เดียวก็ยุบ</h2>
+<p class="note">ช่องละ 1 สัปดาห์ในช่วงสอบ สีน้ำเงินคือสัปดาห์ที่ได้กำไร สีแดงคือขาดทุน สีเทาคือไม่มีสถานะหรือเท่าทุน เข้มมากคือขยับมาก</p>
+<div class="scroll"><table id="wk"></table></div>
+<div class="callout" id="verdict"></div>
+
+<h2>ทีมทั้ง 10 และสูตรที่แต่ละทีมเลือก</h2>
+<p class="note">ฝ่ายกลยุทธ์เลือกค่าของสูตร ฝ่ายวิเคราะห์เลือกเหรียญ กรอบเวลา และตัวกรองตลาด ฝ่ายเทรดเลือกขนาดไม้ จุดตัดขาดทุน และจุดทำกำไร ทั้งหมดได้จากช่วงเรียนเท่านั้น</p>
+<div class="team" id="teams"></div>
+
+<h2>ตารางเต็ม</h2>
+<div class="scroll"><table id="full"></table></div>
+
+<h2>ข้อควรรู้ก่อนเชื่อตัวเลข</h2>
+<div class="callout"><ul>
+<li>ตัวเลขช่วง <b>เรียน</b> ดูดีเกินจริงเสมอ เพราะทีมเลือกสูตรที่บังเอิญเข้ากับข้อมูลชุดนั้นที่สุด ให้ดูช่วง <b>สอบ</b> เป็นหลัก</li>
+<li>คิดค่าธรรมเนียม 0.1% ต่อฝั่ง และ slippage 0.05% แล้ว ไม่ใช้เลเวอเรจ ราคาจาก Binance ทุกแท่งเทียน</li>
+<li>ช่วงสอบยาวประมาณ 4 เดือน ยังสั้นเกินกว่าจะสรุปว่าสูตรไหนดีจริงในระยะยาว</li>
+<li>ผลในอดีตไม่รับประกันอนาคต นี่คือการเทรดกระดาษ ยังไม่ใช่คำแนะนำให้ลงเงินจริง</li>
+</ul></div>
+<div id="tip"></div>
+</main>
+<script>
+{
+const D = {"train": ["2025-12-22", "2026-08-17"], "test": ["2026-08-17", "2026-12-14"], "trials": 150, "rows": [{"name": "นักล่าเทรนด์", "idea": "EMA ตัดกัน + ADX ยืนยันว่ามีเทรนด์จริง", "coin": "ETH", "tf": "4h", "short": true, "params": "เร็ว 26 · ช้า 130 · ADX ขั้นต่ำ 25", "filter": "ไม่กรอง", "trader": "ไม้ละ 61% ของทุน · ตัดขาดทุน 3.3 ATR · ทำกำไร 7.2 ATR", "train": {"return": 0.18474238445457036, "max_dd": 0.18278732225526373, "trades": 25, "winrate": 0.4, "profit_factor": 1.2614841752985542, "weeks": 34, "neg_weeks": 16, "best_week": 0.128450101238492, "worst_week": -0.07022775495444655, "weeks_50": 0, "survive_weeks": 1, "buy_hold": -0.3695385448600724, "weekly": [0.0076, -0.0323, -0.0034, 0.0421, -0.0553, 0.128, 0.0251, 0.0317, 0.0181, -0.0122, -0.0421, -0.0343, -0.0031, 0.0148, -0.0176, -0.0352, 0.0315, 0.0045, -0.0051, 0.005, -0.0172, 0.0165, 0.0244, 0.1285, -0.013, -0.0143, 0.0411, -0.0702, 0.0159, 0.0126, 0.0143, -0.0181, 0.0223, -0.0137]}, "test": {"return": 0.5367841712734516, "max_dd": 0.09740937325401777, "trades": 8, "winrate": 0.75, "profit_factor": 7.091396411832011, "weeks": 17, "neg_weeks": 3, "best_week": 0.12437300000000007, "worst_week": -0.07508086557508575, "weeks_50": 0, "survive_weeks": 2, "buy_hold": -0.21664200908883624, "weekly": [0.1244, 0.0108, -0.0003, 0.0028, 0.0305, 0.0169, 0.0021, -0.0751, 0.04, 0.0087, 0.0189, 0.006, 0.1177, 0.0302, 0.0186, 0.119, -0.016]}}, {"name": "สวนกระแส", "idea": "RSI เกินขอบ และราคาหลุด Bollinger พร้อมกัน แล้วรอกลับเข้าค่าเฉลี่ย", "coin": "XRP", "tf": "4h", "short": true, "params": "RSI 9 · RSI ต่ำกว่า 22.61 · BB 18 · SD 2.49", "filter": "ไม่กรอง", "trader": "ไม้ละ 81% ของทุน · ตัดขาดทุน 3.6 ATR · ทำกำไร 5.7 ATR", "train": {"return": 0.18530266450346455, "max_dd": 0.1115085711355942, "trades": 17, "winrate": 0.6470588235294118, "profit_factor": 1.6058264151888595, "weeks": 34, "neg_weeks": 6, "best_week": 0.06514674359950212, "worst_week": -0.06050179490170149, "weeks_50": 0, "survive_weeks": 1, "buy_hold": -0.4781293988843126, "weekly": [0.0, -0.0492, 0.027, 0.0, -0.0063, 0.0453, 0.0651, 0.0607, 0.0313, 0.0149, 0.0, 0.0, -0.0512, 0.0, 0.0, 0.0, 0.0159, 0.0, 0.0, 0.0232, 0.0181, 0.0, 0.0252, -0.0605, 0.0, 0.0236, -0.002, 0.0, 0.0, 0.0, 0.0003, 0.0, 0.0, -0.0]}, "test": {"return": -0.157018233448319, "max_dd": 0.18031299999999995, "trades": 11, "winrate": 0.45454545454545453, "profit_factor": 0.5558219900888589, "weeks": 17, "neg_weeks": 5, "best_week": 0.0905657075009818, "worst_week": -0.17620800000000003, "weeks_50": 0, "survive_weeks": 0, "buy_hold": -0.21118881118881117, "weekly": [-0.1762, 0.0, 0.0265, 0.0, 0.0906, -0.0661, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0409, -0.0246, 0.033, 0.0027, -0.0693, -0.0]}}, {"name": "เต่าทะเล", "idea": "เข้าเมื่อทะลุกรอบ N แท่ง ออกเมื่อหลุดกรอบสั้นกว่า (สไตล์ Turtle)", "coin": "XRP", "tf": "4h", "short": false, "params": "เข้า 75 · ออก 30", "filter": "ไม่กรอง", "trader": "ไม้ละ 37% ของทุน · ตัดขาดทุน 1.0 ATR · ทำกำไร 2.4 ATR", "train": {"return": 0.023531497602254925, "max_dd": 0.05983355837857218, "trades": 17, "winrate": 0.4117647058823529, "profit_factor": 1.281215864570331, "weeks": 34, "neg_weeks": 6, "best_week": 0.033088655037065706, "worst_week": -0.019652442563779626, "weeks_50": 0, "survive_weeks": 16, "buy_hold": -0.4781293988843126, "weekly": [0.0, 0.016, 0.0331, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0303, 0.0, 0.0, 0.0, -0.0019, 0.0, 0.0, -0.0054, -0.0147, 0.0, 0.0, 0.0, 0.0, -0.0197, 0.0, -0.0075, 0.0, 0.0, -0.0055, 0.0, 0.0, 0.0]}, "test": {"return": 0.026156296481741448, "max_dd": 0.04081075624219499, "trades": 7, "winrate": 0.42857142857142855, "profit_factor": 1.5157152491680292, "weeks": 17, "neg_weeks": 1, "best_week": 0.04882399999999998, "worst_week": -0.021612777739639877, "weeks_50": 0, "survive_weeks": 5, "buy_hold": -0.21118881118881117, "weekly": [0.0488, 0.0, 0.0, 0.0, 0.0, -0.0216, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}}, {"name": "MACD ตามเทรนด์ใหญ่", "idea": "MACD ตัดสัญญาณ เฉพาะทิศเดียวกับ EMA เส้นยาว", "coin": "XRP", "tf": "4h", "short": false, "params": "เร็ว 10 · ช้า 30 · สัญญาณ 12 · EMA เทรนด์ 223", "filter": "ไม่กรอง", "trader": "ไม้ละ 33% ของทุน · ตัดขาดทุน 3.7 ATR · ทำกำไร 3.1 ATR", "train": {"return": -0.02938601447736433, "max_dd": 0.07865202681209027, "trades": 20, "winrate": 0.3, "profit_factor": 0.7248954469809682, "weeks": 34, "neg_weeks": 9, "best_week": 0.016290956542993618, "worst_week": -0.02507939036851492, "weeks_50": 0, "survive_weeks": 3, "buy_hold": -0.4781293988843126, "weekly": [0.0, 0.0146, 0.0163, -0.0015, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.004, 0.0, 0.0, 0.0, 0.0067, -0.0131, -0.0073, -0.0027, -0.0251, 0.0, 0.0, 0.0, 0.0, -0.0089, 0.0, -0.0105, 0.0, 0.0, -0.0017, 0.0, 0.0, -0.0]}, "test": {"return": 0.09693102646853391, "max_dd": 0.06250151793241987, "trades": 23, "winrate": 0.391304347826087, "profit_factor": 1.6655393965731038, "weeks": 17, "neg_weeks": 5, "best_week": 0.1356059999999999, "worst_week": -0.017967499291127287, "weeks_50": 0, "survive_weeks": 2, "buy_hold": -0.21118881118881117, "weekly": [0.1356, 0.0, -0.018, -0.0153, 0.0004, 0.0164, -0.009, -0.0022, 0.0, -0.0065, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}}, {"name": "ซูเปอร์เทรนด์", "idea": "เส้น Supertrend จาก ATR กลับทิศเมื่อไหร่ก็กลับตาม", "coin": "ETH", "tf": "4h", "short": true, "params": "ATR 17 · ตัวคูณ 4.1", "filter": "ตามเทรนด์ EMA200", "trader": "ไม้ละ 62% ของทุน · ตัดขาดทุน 3.9 ATR · ทำกำไร 4.4 ATR", "train": {"return": 0.21991747613794055, "max_dd": 0.13872963641734348, "trades": 26, "winrate": 0.5, "profit_factor": 1.4781594932944704, "weeks": 34, "neg_weeks": 15, "best_week": 0.11015842019857525, "worst_week": -0.06053016465935146, "weeks_50": 0, "survive_weeks": 1, "buy_hold": -0.3695385448600724, "weekly": [0.0077, -0.0046, -0.0043, 0.0447, 0.0147, 0.0673, -0.0036, 0.0366, 0.0208, -0.0222, -0.0605, 0.0461, 0.016, 0.0261, -0.0482, 0.0351, 0.04, 0.0046, -0.0469, -0.0399, -0.0045, 0.0209, 0.0182, 0.1102, -0.0131, -0.0601, 0.0676, -0.0376, 0.0163, 0.0177, 0.0145, -0.0258, -0.0226, -0.008]}, "test": {"return": 0.2438534589488326, "max_dd": 0.13588857404978294, "trades": 17, "winrate": 0.5882352941176471, "profit_factor": 1.8463453828641259, "weeks": 17, "neg_weeks": 7, "best_week": 0.13286399999999987, "worst_week": -0.09136342551358012, "weeks_50": 0, "survive_weeks": 2, "buy_hold": -0.21664200908883624, "weekly": [0.1329, 0.0107, -0.0255, -0.0175, -0.0179, 0.0194, 0.0021, -0.0091, 0.04, -0.0445, 0.0211, -0.0914, 0.1269, 0.0142, 0.0021, 0.1028, -0.02]}}, {"name": "บีบแล้วระเบิด", "idea": "รอตลาดนิ่ง (Bollinger แคบกว่า Keltner) แล้วตามทิศตอนระเบิดออก", "coin": "XRP", "tf": "4h", "short": false, "params": "รอบ 29 · Keltner 2.29", "filter": "เทรดเฉพาะตลาดมีเทรนด์", "trader": "ไม้ละ 48% ของทุน · ตัดขาดทุน 2.5 ATR · ทำกำไร 3.4 ATR", "train": {"return": 0.10086063440141046, "max_dd": 0.03950764006431107, "trades": 12, "winrate": 0.5833333333333334, "profit_factor": 2.3439285672265124, "weeks": 34, "neg_weeks": 5, "best_week": 0.031335447345747225, "worst_week": -0.023570377841489076, "weeks_50": 0, "survive_weeks": 0, "buy_hold": -0.4781293988843126, "weekly": [-0.0101, 0.0193, 0.0077, 0.0, 0.0, 0.0, 0.0, 0.0313, 0.0, 0.0, 0.0, 0.0, 0.0255, 0.0, 0.0, -0.0183, 0.0237, 0.0, 0.0, 0.0074, 0.0052, 0.0, 0.0, 0.0, 0.0, 0.0223, 0.0, 0.0244, 0.0, -0.0236, -0.0163, 0.0, 0.0, -0.0]}, "test": {"return": -0.03556479357858511, "max_dd": 0.058076040703233356, "trades": 4, "winrate": 0.25, "profit_factor": 0.3955993007054908, "weeks": 17, "neg_weeks": 4, "best_week": 0.023278000000000132, "worst_week": -0.020815393029383955, "weeks_50": 0, "survive_weeks": 2, "buy_hold": -0.21118881118881117, "weekly": [0.0233, 0.0, -0.0125, -0.0048, 0.0, 0.0, 0.0, 0.0, 0.0, -0.0208, 0.0, -0.0206, 0.0, 0.0, 0.0, 0.0, 0.0]}}, {"name": "ย่อซื้อในขาขึ้น", "idea": "อยู่ในเทรนด์ EMA ยาว แล้วรอ RSI ย่อและเด้งกลับค่อยเข้า", "coin": "ETH", "tf": "4h", "short": false, "params": "EMA เทรนด์ 238 · RSI 8 · ย่อถึง 38.82 · ขายที่ 79.16", "filter": "ไม่กรอง", "trader": "ไม้ละ 99% ของทุน · ตัดขาดทุน 3.7 ATR · ทำกำไร 6.4 ATR", "train": {"return": 0.11847918745055841, "max_dd": 0.07759730948718613, "trades": 15, "winrate": 0.4666666666666667, "profit_factor": 1.517221835883355, "weeks": 34, "neg_weeks": 4, "best_week": 0.07259327742968869, "worst_week": -0.06704295516660896, "weeks_50": 0, "survive_weeks": 2, "buy_hold": -0.3695385448600724, "weekly": [0.0, 0.0, -0.0298, 0.0502, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0726, 0.0073, 0.0125, 0.0222, -0.067, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0652, 0.0402, -0.0379, 0.0223, -0.0344]}, "test": {"return": 0.0713368855533636, "max_dd": 0.07642257272642639, "trades": 5, "winrate": 0.6, "profit_factor": 1.6201948380757756, "weeks": 17, "neg_weeks": 3, "best_week": 0.05912500533764775, "worst_week": -0.06036175656202336, "weeks_50": 0, "survive_weeks": 2, "buy_hold": -0.21664200908883624, "weekly": [0.0407, 0.0131, -0.0005, 0.0591, 0.0156, 0.0025, 0.0034, -0.0604, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.0]}}, {"name": "สามเส้นเรียงตัว", "idea": "EMA 3 เส้นต้องเรียงตัวครบถึงเข้า ไม่เรียงก็ออก", "coin": "BNB", "tf": "4h", "short": false, "params": "เส้น 1 10 · เส้น 2 30 · เส้น 3 188", "filter": "ไม่กรอง", "trader": "ไม้ละ 51% ของทุน · ตัดขาดทุน 1.2 ATR · ทำกำไร 4.7 ATR", "train": {"return": -0.05120345961623429, "max_dd": 0.09655978058111547, "trades": 37, "winrate": 0.21621621621621623, "profit_factor": 0.7387431724509723, "weeks": 34, "neg_weeks": 11, "best_week": 0.028711664649429203, "worst_week": -0.04569488246578013, "weeks_50": 0, "survive_weeks": 2, "buy_hold": -0.2917026995442328, "weekly": [0.0, 0.0018, -0.0011, 0.0177, -0.021, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.0196, 0.0, 0.0, 0.0, -0.0066, -0.0108, -0.0054, 0.023, -0.0042, -0.017, 0.0287, -0.0457, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.0081, 0.0193, -0.0009]}, "test": {"return": 0.03215946069278752, "max_dd": 0.06347941832158166, "trades": 20, "winrate": 0.3, "profit_factor": 1.291424940304254, "weeks": 17, "neg_weeks": 5, "best_week": 0.054391999999999996, "worst_week": -0.026224673477012184, "weeks_50": 0, "survive_weeks": 1, "buy_hold": -0.257284276522026, "weekly": [0.0544, -0.0058, 0.0245, -0.019, 0.0203, 0.0047, -0.0048, -0.0138, 0.0, 0.0, -0.0262, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}}, {"name": "สโตแคสติกตามน้ำ", "idea": "Stochastic ตัดขึ้นในโซนต่ำ เฉพาะตอนราคาอยู่เหนือ EMA เทรนด์", "coin": "ETH", "tf": "4h", "short": false, "params": "Stoch 7 · โซน 31.28 · EMA เทรนด์ 188", "filter": "ไม่กรอง", "trader": "ไม้ละ 97% ของทุน · ตัดขาดทุน 3.2 ATR · ทำกำไร 2.6 ATR", "train": {"return": 0.18101363598679154, "max_dd": 0.12209437397507827, "trades": 16, "winrate": 0.625, "profit_factor": 2.171765793790093, "weeks": 34, "neg_weeks": 6, "best_week": 0.08737753512382751, "worst_week": -0.05411596014934317, "weeks_50": 0, "survive_weeks": 2, "buy_hold": -0.3695385448600724, "weekly": [0.0, 0.0, -0.0046, 0.0279, -0.0417, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.0541, -0.0249, 0.0, 0.0874, 0.042, 0.0428, 0.0089, 0.0082, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0304, 0.0498, 0.0091, -0.0322, 0.0352, -0.0065]}, "test": {"return": 0.11478997276114544, "max_dd": 0.027661103372052187, "trades": 6, "winrate": 0.8333333333333334, "profit_factor": 835.4237091954508, "weeks": 17, "neg_weeks": 2, "best_week": 0.043099149468452946, "worst_week": -0.00012377480877701075, "weeks_50": 0, "survive_weeks": 6, "buy_hold": -0.21664200908883624, "weekly": [0.0, 0.0167, 0.0259, 0.018, 0.0067, 0.0431, -0.0001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.0]}}, {"name": "สภาโหวต", "idea": "รวม 5 สัญญาณ (EMA, MACD, RSI, เทรนด์, Donchian) ให้โหวต ต้องเห็นตรงกันถึงเข้า", "coin": "SOL", "tf": "4h", "short": false, "params": "เร็ว 16 · ช้า 37 · EMA เทรนด์ 217 · ต้องเห็นตรงกัน 5", "filter": "ไม่กรอง", "trader": "ไม้ละ 95% ของทุน · ตัดขาดทุน 1.9 ATR · ทำกำไร 4.0 ATR", "train": {"return": -0.03502092413786173, "max_dd": 0.1612842587712089, "trades": 27, "winrate": 0.2962962962962963, "profit_factor": 0.8805586847674978, "weeks": 34, "neg_weeks": 10, "best_week": 0.07020164706826848, "worst_week": -0.043468832029045945, "weeks_50": 0, "survive_weeks": 10, "buy_hold": -0.4013686639611681, "weekly": [0.0, 0.0092, 0.0064, 0.0259, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.0242, -0.0117, 0.0141, -0.0435, 0.0, -0.0148, -0.0397, -0.0207, -0.0156, 0.0413, -0.0044, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0702, 0.0, 0.0, -0.0234, 0.0, 0.0216, -0.0195]}, "test": {"return": 0.1440073799792021, "max_dd": 0.1199655065513705, "trades": 18, "winrate": 0.4444444444444444, "profit_factor": 1.6150164051227152, "weeks": 17, "neg_weeks": 6, "best_week": 0.257066, "worst_week": -0.02391907671239224, "weeks_50": 0, "survive_weeks": 1, "buy_hold": -0.23052379686253655, "weekly": [0.2571, -0.0213, -0.0171, -0.0239, 0.0136, -0.018, -0.0075, -0.0188, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}}]};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = (v, d = 1) => { const a = Math.abs(v * 100).toFixed(d); return (+a === 0 ? "" : v >= 0 ? "+" : "−") + a + "%"; };
+const cls = v => v > 0 ? "up" : v < 0 ? "down" : "";
+const R = D.rows;
+const byTest = [...R].sort((a, b) => b.test.return - a.test.return);
+const winners = R.filter(r => r.test.return > 0);
+const beatBH = R.filter(r => r.test.return > r.test.buy_hold);
+const best = byTest[0];
+const surv = R.map(r => r.test.survive_weeks);
+const w50 = R.reduce((s, r) => s + r.test.weeks_50, 0);
+const nWeeks = R[0].test.weeks;
+
+$("h").textContent = `${winners.length} ใน 10 ทีมทำกำไรได้ในช่วงสอบ แต่กติกา "ขาดทุนสัปดาห์เดียวยุบ" จะยุบเกือบทุกทีมภายในไม่กี่สัปดาห์`;
+$("lede").textContent = `แต่ละทีมเรียนรู้จากข้อมูลจริง ${D.trials} แบบเพื่อหาสูตรที่ดีที่สุดของตัวเอง แล้วนำสูตรนั้นไปสอบกับ ${nWeeks} สัปดาห์ถัดมาที่ไม่เคยเห็น ทีมที่ดีที่สุดคือ "${best.name}" ได้ ${pct(best.test.return)} ส่วนสัปดาห์ที่ได้กำไรถึง +50% ตามเงื่อนไขตั้งทีมใหม่ เกิดขึ้น ${w50} ครั้งจากทั้งหมด ${nWeeks * 10} ทีม-สัปดาห์`;
+$("period").textContent = `ช่วงเรียน ${D.train[0]} ถึง ${D.train[1]} · ช่วงสอบ ${D.test[0]} ถึง ${D.test[1]} · ทุนทีมละ 10,000 บาท`;
+
+const med = a => { const s = [...a].sort((x, y) => x - y); return (s[4] + s[5]) / 2; };
+$("figs").innerHTML = [
+  [`${winners.length}/10`, "ทีมที่กำไรในช่วงสอบ", "acc"],
+  [`${beatBH.length}/10`, "ทีมที่ชนะการซื้อแล้วถือ", ""],
+  [pct(best.test.return), `ดีที่สุด: ${esc(best.name)}`, ""],
+  [`${med(surv)}`, "สัปดาห์ที่รอดได้ก่อนโดนยุบ (ค่ากลาง)", ""],
+].map(([v, k, c]) => `<div class="fig"><b class="${c}">${v}</b><span>${k}</span></div>`).join("");
+
+// bars
+const mx = Math.max(0.05, ...R.flatMap(r => [Math.abs(r.test.return), Math.abs(r.test.buy_hold)]));
+const seg = v => { const w = Math.abs(v) / mx * 50; return v >= 0 ? `left:50%;width:${w}%` : `left:${50 - w}%;width:${w}%`; };
+$("bars").innerHTML = byTest.map(r => `<div class="br"><div class="lab">${esc(r.name)}<small>${esc(r.coin)} ${esc(r.tf)}</small></div>
+  <div class="track" data-tip="${esc(r.name)}: ทีม ${pct(r.test.return)} · ซื้อแล้วถือ ${pct(r.test.buy_hold)} · ขาดทุนสูงสุด ${pct(-r.test.max_dd)}">
+  <div class="mid"></div><div class="bar" style="${seg(r.test.return)};background:var(${r.test.return >= 0 ? "--pos" : "--neg"})"></div>
+  <div class="bh" style="${seg(r.test.buy_hold)}"></div></div>
+  <div class="v ${cls(r.test.return)}">${pct(r.test.return)}</div></div>`).join("");
+
+// weekly strips
+const cell = w => {
+  if (Math.abs(w) < 1e-4) return "var(--zero)";
+  const a = Math.min(1, 0.3 + Math.abs(w) / 0.08 * 0.7);
+  return `color-mix(in srgb, var(${w > 0 ? "--pos" : "--neg"}) ${Math.round(a * 100)}%, var(--zero))`;
+};
+$("wk").innerHTML = `<tr><th>ทีม</th><th>${nWeeks} สัปดาห์ในช่วงสอบ</th><th class="n">สัปดาห์ขาดทุน</th><th class="n">รอดก่อนยุบ</th><th class="n">สัปดาห์ดีสุด</th></tr>` +
+  byTest.map(r => `<tr><td>${esc(r.name)}</td><td><div class="weeks">${r.test.weekly.map((w, i) => `<i data-tip="สัปดาห์ ${i + 1}: ${pct(w, 2)}" style="background:${cell(w)}"></i>`).join("")}</div></td>
+  <td class="n">${r.test.neg_weeks}/${r.test.weeks}</td><td class="n">${r.test.survive_weeks} สัปดาห์</td><td class="n ${cls(r.test.best_week)}">${pct(r.test.best_week)}</td></tr>`).join("");
+
+const bestWeek = Math.max(...R.map(r => r.test.best_week));
+$("verdict").innerHTML = `<b>สิ่งที่ข้อมูลบอก</b><ul>
+<li>ทุกทีมมีสัปดาห์ขาดทุน ค่าเฉลี่ย ${(R.reduce((s, r) => s + r.test.neg_weeks, 0) / 10).toFixed(1)} จาก ${nWeeks} สัปดาห์ แม้แต่ทีมที่จบด้วยกำไร ถ้ายุบทันทีที่ขาดทุน ทีมดีจะถูกยุบพร้อมทีมแย่</li>
+<li>สัปดาห์ที่ดีที่สุดของทุกทีมรวมกันอยู่ที่ ${pct(bestWeek)} ห่างจากเกณฑ์ +50% มาก โดยไม่ใช้เลเวอเรจ เงื่อนไขตั้งทีมใหม่แทบจะไม่มีทางเกิด</li>
+<li>ข้อเสนอ: วัดผลแบบสะสม 4 สัปดาห์ ยุบเมื่อขาดทุนเกิน −5% และตั้งทีมใหม่เมื่อได้ +5% ขึ้นไป (+10% ตั้ง 2 ทีม) ตัวเลขทั้งหมดแก้ได้ในไฟล์ config.json</li></ul>`;
+
+// team cards
+$("teams").innerHTML = R.map((r, i) => `<div class="card"><h3>ทีม ${i + 1} · ${esc(r.name)}</h3><p class="idea">${esc(r.idea)}</p>
+  <div class="role"><span>ฝ่ายกลยุทธ์</span><span>${esc(r.params)}${r.short ? " · เปิดชอร์ตได้" : " · ซื้ออย่างเดียว"}</span></div>
+  <div class="role"><span>ฝ่ายวิเคราะห์</span><span>${esc(r.coin)} กราฟ ${esc(r.tf)} · ${esc(r.filter)}</span></div>
+  <div class="role"><span>ฝ่ายเทรด</span><span>${esc(r.trader)}</span></div>
+  <div class="stats"><span>เรียน <b class="${cls(r.train.return)}">${pct(r.train.return)}</b></span><span>สอบ <b class="${cls(r.test.return)}">${pct(r.test.return)}</b></span>
+  <span>ขาดทุนสูงสุด <b>${pct(-r.test.max_dd)}</b></span><span>ชนะ <b>${(r.test.winrate * 100).toFixed(0)}%</b> จาก ${r.test.trades} ไม้</span></div></div>`).join("");
+
+$("full").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th class="n">เรียน</th><th class="n">สอบ</th><th class="n">ซื้อแล้วถือ</th><th class="n">ขาดทุนสูงสุด</th><th class="n">ไม้</th><th class="n">อัตราชนะ</th><th class="n">Profit factor</th><th class="n">สัปดาห์แย่สุด</th></tr>` +
+  byTest.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.coin)} ${esc(r.tf)}</td><td class="n ${cls(r.train.return)}">${pct(r.train.return)}</td><td class="n ${cls(r.test.return)}">${pct(r.test.return)}</td>
+  <td class="n ${cls(r.test.buy_hold)}">${pct(r.test.buy_hold)}</td><td class="n">${pct(-r.test.max_dd)}</td><td class="n">${r.test.trades}</td><td class="n">${(r.test.winrate * 100).toFixed(0)}%</td>
+  <td class="n">${r.test.profit_factor > 20 ? "> 20" : r.test.profit_factor.toFixed(2)}</td><td class="n ${cls(r.test.worst_week)}">${pct(r.test.worst_week)}</td></tr>`).join("");
+
+const tip = $("tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest("[data-tip]");
+  if (!t) { tip.style.display = "none"; return; }
+  tip.textContent = t.dataset.tip; tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - 260) + "px"; tip.style.top = e.clientY + 14 + "px";
+});
+}
+</script></body></html>

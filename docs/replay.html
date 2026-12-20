@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สนามแข่งทีมเทรดอัตโนมัติ</title>
+<style>
+.viz-root{color-scheme:light;--surface-0:#f7f7f5;--surface-1:#ffffff;--border:#e4e4e0;--text-primary:#191919;--text-secondary:#666666;
+--pos:#257de0;--neg:#ec4647;--grid:#ececec;--good:#0aac23;--critical:#dc3c3d;--chip:#f0f0ee}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--surface-0:#111;--surface-1:#191919;--border:#2c2c2c;
+--text-primary:#efefef;--text-secondary:#9c9c9c;--pos:#338ced;--neg:#eb6263;--grid:#2a2a2a;--chip:#242424}}
+*{box-sizing:border-box}body{margin:0}
+.viz-root{font:14px/1.5 system-ui,-apple-system,"Noto Sans Thai","Segoe UI",sans-serif;background:var(--surface-0);color:var(--text-primary);min-height:100vh;padding:24px}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 10px}
+.sub{color:var(--text-secondary);font-size:13px}
+.banner{background:var(--chip);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin:12px 0;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.tile .k{color:var(--text-secondary);font-size:12px}.tile .v{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;color:var(--text-secondary);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.up{color:var(--good)}.down{color:var(--critical)}
+.role{display:block;font-size:12px;color:var(--text-secondary)}.role b{color:var(--text-primary);font-weight:500}
+.chip{display:inline-block;background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12px}
+.rules li{margin:2px 0}
+svg text{fill:var(--text-secondary);font-size:11px}
+#tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:9}
+.weeksel{margin-bottom:8px}select{font:inherit;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
+</style></head>
+<body><div class="viz-root"><div class="wrap">
+<h1 id="title"></h1><div class="sub" id="sub"></div>
+<div id="banner"></div>
+<div class="tiles" id="tiles"></div>
+
+<h2>ผลตอบแทนรายสัปดาห์ของแต่ละทีม</h2>
+<div class="card"><div class="weeksel">สัปดาห์: <select id="wk"></select> <span class="sub" id="wkinfo"></span></div><div id="chart"></div></div>
+
+<h2>ทีมที่ยังอยู่ (เรียงตามผลตอบแทนรวม)</h2>
+<div class="card"><table id="alive"></table></div>
+
+<h2>บันทึกเหตุการณ์</h2>
+<div class="card"><table id="events"></table></div>
+
+<h2>ทีมที่ถูกยุบ</h2>
+<div class="card"><table id="dead"></table></div>
+
+<h2>กติกา</h2>
+<div class="card"><ul class="rules" id="rules"></ul></div>
+<div id="tip"></div>
+</div></div>
+<script>
+const D = {"title": "สนามแข่งทีมเทรดอัตโนมัติ", "updated": "2026-12-14 00:00", "week": 9, "next_review": "2026-12-21 00:00", "config": {"initial_teams": 10, "capital_thb": 10000, "disband_if_week_return_below": 0.0, "spawn_rules": [{"min_return": 1.0, "new_teams": 2}, {"min_return": 0.5, "new_teams": 1}], "min_teams": 0, "max_teams": 60, "seed": 42}, "alive": [], "dead": [{"id": "T01", "parent": null, "gen": 1, "born": "2026-10-19 00:00", "symbol": "XRP", "tf": "1h", "strategist": "MACD (ชอร์ตได้)", "params": {"fast": 6, "slow": 29, "signal": 5}, "analyst": "กรองความผันผวน", "trader": "ไม้ละ 54% · SL 1.6 ATR · TP 6.9 ATR", "equity": 9970.84, "total": -0.0029, "week": null, "trades": 26, "winrate": 0.269, "open": null, "died_week": 1, "weekly": [{"week": 1, "return": -0.0021, "equity": 9978.92}], "last_trades": [{"open": 1792854000000, "close": 1792857600000, "dir": 1, "entry": 1.274337, "exit": 1.258815, "pnl": -76.74, "reason": "stop"}, {"open": 1792857600000, "close": 1792864800000, "dir": -1, "entry": 1.267666, "exit": 1.276938, "pnl": -50.03, "reason": "signal"}, {"open": 1792864800000, "close": 1792911600000, "dir": 1, "entry": 1.276938, "exit": 1.294153, "pnl": 61.33, "reason": "signal"}, {"open": 1792911600000, "close": 1792944000000, "dir": -1, "entry": 1.294153, "exit": 1.30085, "pnl": -38.58, "reason": "signal"}, {"open": 1792944000000, "close": 1792947600000, "dir": 1, "entry": 1.30085, "exit": 1.306846, "pnl": 13.96, "reason": "disband"}]}, {"id": "T02", "parent": null, "gen": 1, "born": "2026-10-19 00:00", "symbol": "SOL", "tf": "1h", "strategist": "โมเมนตัม (ชอร์ตได้)", "params": {"period": 32, "threshold": 0.0381}, "analyst": "ไม่กรอง", "trader": "ไม้ละ 95% · SL 3.7 ATR · TP 6.9 ATR", "equity": 9609.79, "total": -0.039, "week": null, "trades": 5, "winrate": 0.0, "open": null, "died_week": 1, "weekly": [{"week": 1, "return": -0.039, "equity": 9609.79}], "last_trades": [{"open": 1792468800000, "close": 1792476000000, "dir": 1, "entry": 105.39267, "exit": 104.50772, "pnl": -98.3, "reason": "signal"}, {"open": 1792598400000, "close": 1792609200000, "dir": 1, "entry": 108.544245, "exit": 108.04595, "pnl": -61.71, "reason": "signal"}, {"open": 1792612800000, "close": 1792616400000, "dir": 1, "entry": 108.364155, "exit": 108.00597, "pnl": -49.37, "reason": "signal"}, {"open": 1792710000000, "close": 1792724400000, "dir": -1, "entry": 103.30832, "exit": 104.682315, "pnl": -141.62, "reason": "signal"}, {"open": 1792854000000, "close": 1792864800000, "dir": -1, "entry": 100.339805, "exit": 100.57026, "pnl": -39.21, "reason": "signal"}]}, {"id": "T04", "parent": null, "gen": 1, "born": "2026-10-19 00:00", "symbol": "BTC", "tf": "4h", "strategist": "EMA ตัดกัน", "params": {"fast": 5, "slow": 76}, "analyst": "ตามเทรนด์ EMA200", "trader": "ไม้ละ 45% · SL 2.5 ATR · TP 2.8 ATR", "equity": 9928.81, "total": -0.0071, "week": null, "trades": 1, "winrate": 0.0, "open": null, "died_week": 1, "weekly": [{"week": 1, "return": -0.0071, "equity": 9928.81}], "last_trades": [{"open": 1792555200000, "close": 1792684800000, "dir": 1, "entry": 82775.18691, "exit": 81640.849155, "pnl": -71.19, "reason": "signal"}]}, {"id": "T05", "parent": null, "gen": 1, "born": "2026-10-19 00:00", "symbol": "BTC", "tf": "4h", "strategist": "โมเมนตัม", "params": {"period": 27, "threshold": 0.0295}, "analyst": "ไม่กรอง", "trader": "ไม้ละ 53% · SL 1.2 ATR · TP 5.6 ATR", "equity": 9921.78, "total": -0.0078, "week": null, "trades": 1, "winrate": 0.0, "open": null, "died_week": 1, "weekly": [{"week": 1, "return": -0.0078, "equity": 9921.78}], "last_trades": [{"open": 1792598400000, "close": 1792641600000, "dir": 1, "entry": 84582.280005, "exit": 83511.801859, "pnl": -78.22, "reason": "stop"}]}, {"id": "T06", "parent": null, "gen": 1, "born": "2026-10-19 00:00", "symbol": "XRP", "tf": "1h", "strategist": "โมเมนตัม (ชอร์ตได้)", "params": {"period": 19, "threshold": 0.0162}, "analyst": "ไม่กรอง", "trader": "ไม้ละ 88% · SL 1.4 ATR · TP 7.2 ATR", "equity": 9495.63, "total": -0.0504, "week": null, "trades": 12, "winrate": 0.25, "open": null, "died_week": 1, "weekly": [{"week": 1, "return": -0.0504, "equity": 9495.63}], "last_trades": [{"open": 1792580400000, "close": 1792634400000, "dir": 1, "entry": 1.358579, "exit": 1.350724, "pnl": -65.87, "reason": "signal"}, {"open": 1792659600000, "close": 1792724400000, "dir": -1, "entry": 1.327136, "exit": 1.323962, "pnl": 3.28, "reason": "signal"}, {"open": 1792796400000, "close": 1792864800000, "dir": -1, "entry": 1.289255, "exit": 1.276938, "pnl": 63.49, "reason": "signal"}, {"open": 1792897200000, "close": 1792908000000, "dir": 1, "entry": 1.312256, "exit": 1.300012, "pnl": -95.91, "reason": "stop"}, {"open": 1792926000000, "close": 1792936800000, "dir": 1, "entry": 1.293446, "exit": 1.295952, "pnl": -0.55, "reason": "signal"}]}, {"id": "T07", "parent": null, "gen": 1, "born": "2026-10-19 00:00", "symbol": "BTC", "tf": "4h", "strategist": "EMA ตัดกัน (ชอร์ตได้)", "params": {"fast": 11, "slow": 114}, "analyst": "ไม่กรอง", "trader": "ไม้ละ 55% · SL 3.1 ATR · TP 2.6 ATR", "equity": 9572.45, "total": -0.0428, "week": null, "trades": 6, "winrate": 0.167, "open": null, "died_week": 1, "weekly": [{"week": 1, "return": -0.042, "equity": 9580.38}], "last_trades": [{"open": 1792396800000, "close": 1792598400000, "dir": -1, "entry": 82675.32166, "exit": 84582.280005, "pnl": -135.64, "reason": "signal"}, {"open": 1792598400000, "close": 1792670400000, "dir": 1, "entry": 84582.280005, "exit": 81912.711216, "pnl": -179.11, "reason": "stop"}, {"open": 1792670400000, "close": 1792684800000, "dir": 1, "entry": 81790.885005, "exit": 81640.849155, "pnl": -20.09, "reason": "signal"}, {"open": 1792684800000, "close": 1792857600000, "dir": -1, "entry": 81640.849155, "exit": 79422.329003, "pnl": 131.57, "reason": "tp"}, {"open": 1792857600000, "close": 1792947600000, "dir": -1, "entry": 79763.848125, "exit": 80676.428055, "pnl": -71.24, "reason": "disband"}]}, {"id": "T10", "parent": null, "gen": 1, "born": "2026-10-19 00:00", "symbol": "XRP", "tf": "1h", "strategist": "EMA ตัดกัน", "params": {"fast": 19, "slow": 85}, "analyst": "เทรดเฉพาะตลาดมีเทรนด์", "trader": "ไม้ละ 44% · SL 3.9 ATR · TP 2.7 ATR", "equity": 9951.94, "total": -0.0048, "week": null, "trades": 4, "winrate": 0.5, "open": null, "died_week": 1, "weekly": [{"week": 1, "return": -0.0048, "equity": 9951.94}], "last_trades": [{"open": 1792512000000, "close": 1792576800000, "dir": 1, "entry": 1.323061, "exit": 1.363473, "pnl": 126.7, "reason": "tp"}, {"open": 1792576800000, "close": 1792594800000, "dir": 1, "entry": 1.357278, "exit": 1.38617, "pnl": 86.69, "reason": "tp"}, {"open": 1792594800000, "close": 1792659600000, "dir": 1, "entry": 1.384092, "exit": 1.331171, "pnl": -182.43, "reason": "stop"}, {"open": 1792659600000, "close": 1792695600000, "dir": 1, "entry": 1.328464, "exit": 1.307546, "pnl": -79.03, "reason": "signal"}]}, {"id": "T09", "parent": null, "gen": 1, "born": "2026-10-19 00:00", "symbol": "BNB", "tf": "4h", "strategist": "โมเมนตัม (ชอร์ตได้)", "params": {"period": 23, "threshold": 0.0476}, "analyst": "เทรดเฉพาะตลาดมีเทรนด์", "trader": "ไม้ละ 61% · SL 2.2 ATR · TP 3.5 ATR", "equity": 9598.79, "total": -0.0401, "week": null, "trades": 3, "winrate": 0.0, "open": null, "died_week": 2, "weekly": [{"week": 1, "return": 0.0, "equity": 10000.0}, {"week": 2, "return": -0.0392, "equity": 9607.6}], "last_trades": [{"open": 1793318400000, "close": 1793332800000, "dir": -1, "entry": 698.11077, "exit": 720.25995, "pnl": -204.77, "reason": "signal"}, {"open": 1793361600000, "close": 1793404800000, "dir": -1, "entry": 699.759945, "exit": 704.77221, "pnl": -54.5, "reason": "signal"}, {"open": 1793433600000, "close": 1793552400000, "dir": -1, "entry": 699.80992, "exit": 715.207425, "pnl": -141.95, "reason": "disband"}]}, {"id": "T03", "parent": null, "gen": 1, "born": "2026-10-19 00:00", "symbol": "BNB", "tf": "1h", "strategist": "โมเมนตัม (ชอร์ตได้)", "params": {"period": 40, "threshold": 0.0381}, "analyst": "เทรดเฉพาะตลาดมีเทรนด์", "trader": "ไม้ละ 65% · SL 2.2 ATR · TP 7.0 ATR", "equity": 9969.59, "total": -0.003, "week": null, "trades": 2, "winrate": 0.5, "open": null, "died_week": 3, "weekly": [{"week": 1, "return": 0.0, "equity": 10000.0}, {"week": 2, "return": 0.0007, "equity": 10007.14}, {"week": 3, "return": -0.0038, "equity": 9969.59}], "last_trades": [{"open": 1793311200000, "close": 1793451600000, "dir": -1, "entry": 708.555545, "exit": 706.363005, "pnl": 7.14, "reason": "signal"}, {"open": 1793833200000, "close": 1793836800000, "dir": 1, "entry": 722.330985, "exit": 719.630005, "pnl": -37.55, "reason": "signal"}]}, {"id": "T08", "parent": null, "gen": 1, "born": "2026-10-19 00:00", "symbol": "BNB", "tf": "1h", "strategist": "MACD (ชอร์ตได้)", "params": {"fast": 16, "slow": 21, "signal": 10}, "analyst": "กรองความผันผวน", "trader": "ไม้ละ 56% · SL 2.8 ATR · TP 4.6 ATR", "equity": 10094.66, "total": 0.0095, "week": null, "trades": 7, "winrate": 0.429, "open": null, "died_week": 3, "weekly": [{"week": 1, "return": 0.0, "equity": 10000.0}, {"week": 2, "return": 0.0242, "equity": 10241.68}, {"week": 3, "return": -0.0144, "equity": 10094.66}], "last_trades": [{"open": 1793376000000, "close": 1793563200000, "dir": 1, "entry": 700.580115, "exit": 708.46559, "pnl": 52.87, "reason": "signal"}, {"open": 1793764800000, "close": 1793772000000, "dir": -1, "entry": 685.81692, "exit": 701.481343, "pnl": -142.68, "reason": "stop"}, {"open": 1793772000000, "close": 1793775600000, "dir": -1, "entry": 697.980835, "exit": 701.340495, "pnl": -38.6, "reason": "signal"}, {"open": 1793775600000, "close": 1793854800000, "dir": 1, "entry": 701.340495, "exit": 714.66249, "pnl": 95.87, "reason": "signal"}, {"open": 1793894400000, "close": 1793952000000, "dir": -1, "entry": 688.625515, "exit": 690.775215, "pnl": -29.18, "reason": "signal"}]}], "reviews": [{"week": 1, "t": "2026-10-26 00:00", "rows": [{"id": "T01", "return": -0.0021, "equity": 9978.92}, {"id": "T02", "return": -0.039, "equity": 9609.79}, {"id": "T03", "return": 0.0, "equity": 10000.0}, {"id": "T04", "return": -0.0071, "equity": 9928.81}, {"id": "T05", "return": -0.0078, "equity": 9921.78}, {"id": "T06", "return": -0.0504, "equity": 9495.63}, {"id": "T07", "return": -0.042, "equity": 9580.38}, {"id": "T08", "return": 0.0, "equity": 10000.0}, {"id": "T09", "return": 0.0, "equity": 10000.0}, {"id": "T10", "return": -0.0048, "equity": 9951.94}], "disbanded": ["T01", "T02", "T04", "T05", "T06", "T07", "T10"], "spawned": [], "refill": [], "alive_after": 3}, {"week": 2, "t": "2026-11-02 00:00", "rows": [{"id": "T03", "return": 0.0007, "equity": 10007.14}, {"id": "T08", "return": 0.0242, "equity": 10241.68}, {"id": "T09", "return": -0.0392, "equity": 9607.6}], "disbanded": ["T09"], "spawned": [], "refill": [], "alive_after": 2}, {"week": 3, "t": "2026-11-09 00:00", "rows": [{"id": "T03", "return": -0.0038, "equity": 9969.59}, {"id": "T08", "return": -0.0144, "equity": 10094.66}], "disbanded": ["T03", "T08"], "spawned": [], "refill": [], "alive_after": 0}, {"week": 4, "t": "2026-11-16 00:00", "rows": [], "disbanded": [], "spawned": [], "refill": [], "alive_after": 0}, {"week": 5, "t": "2026-11-23 00:00", "rows": [], "disbanded": [], "spawned": [], "refill": [], "alive_after": 0}, {"week": 6, "t": "2026-11-30 00:00", "rows": [], "disbanded": [], "spawned": [], "refill": [], "alive_after": 0}, {"week": 7, "t": "2026-12-07 00:00", "rows": [], "disbanded": [], "spawned": [], "refill": [], "alive_after": 0}, {"week": 8, "t": "2026-12-14 00:00", "rows": [], "disbanded": [], "spawned": [], "refill": [], "alive_after": 0}], "events": [{"t": "2026-12-14 00:00", "msg": "สรุปสัปดาห์ 8: ยุบ 0 ทีม, ตั้งใหม่ 0 ทีม → เหลือ 0 ทีม"}, {"t": "2026-12-07 00:00", "msg": "สรุปสัปดาห์ 7: ยุบ 0 ทีม, ตั้งใหม่ 0 ทีม → เหลือ 0 ทีม"}, {"t": "2026-11-30 00:00", "msg": "สรุปสัปดาห์ 6: ยุบ 0 ทีม, ตั้งใหม่ 0 ทีม → เหลือ 0 ทีม"}, {"t": "2026-11-23 00:00", "msg": "สรุปสัปดาห์ 5: ยุบ 0 ทีม, ตั้งใหม่ 0 ทีม → เหลือ 0 ทีม"}, {"t": "2026-11-16 00:00", "msg": "สรุปสัปดาห์ 4: ยุบ 0 ทีม, ตั้งใหม่ 0 ทีม → เหลือ 0 ทีม"}, {"t": "2026-11-09 00:00", "msg": "สรุปสัปดาห์ 3: ยุบ 2 ทีม, ตั้งใหม่ 0 ทีม → เหลือ 0 ทีม"}, {"t": "2026-11-02 00:00", "msg": "สรุปสัปดาห์ 2: ยุบ 1 ทีม, ตั้งใหม่ 0 ทีม → เหลือ 2 ทีม"}, {"t": "2026-10-26 00:00", "msg": "สรุปสัปดาห์ 1: ยุบ 7 ทีม, ตั้งใหม่ 0 ทีม → เหลือ 3 ทีม"}, {"t": "2026-10-19 00:00", "msg": "เปิดสนาม: ตั้ง 10 ทีม ทีมละ 10,000 บาท"}], "simulated": true};
+const $ = id => document.getElementById(id);
+const pct = v => v == null ? "–" : (v >= 0 ? "+" : "") + (v * 100).toFixed(2) + "%";
+const thb = v => v.toLocaleString("th-TH", {maximumFractionDigits: 0}) + " ฿";
+const cls = v => v == null ? "" : v > 0 ? "up" : v < 0 ? "down" : "";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+$("title").textContent = D.title;
+$("sub").textContent = `อัปเดต ${D.updated} (เวลาไทย) · สัปดาห์ที่ ${D.week} · สรุปผลครั้งถัดไป ${D.next_review}`;
+if (D.simulated) $("banner").innerHTML = `<div class="banner">⚠️ ข้อมูลชุดนี้เป็น<b>การจำลองย้อนหลัง</b> (replay) ไม่ใช่ forward test จริง</div>`;
+
+const alive = [...D.alive].sort((a, b) => b.total - a.total);
+const total = alive.reduce((s, t) => s + t.equity, 0);
+const best = alive[0];
+$("tiles").innerHTML = [
+  ["ทีมที่ยังอยู่", alive.length],
+  ["ถูกยุบไปแล้ว", D.dead.length],
+  ["เงินรวมของทีมที่อยู่", thb(total)],
+  ["ทีมนำ", best ? `${best.id} <span class="${cls(best.total)}" style="font-size:15px">${pct(best.total)}</span>` : "–"],
+].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+
+function roles(t) {
+  return `<span class="role">🧠 กลยุทธ์: <b>${esc(t.strategist)}</b> <span class="chip">${esc(Object.entries(t.params).map(([k,v])=>k+"="+v).join(" "))}</span></span>
+  <span class="role">📊 วิเคราะห์: <b>${esc(t.analyst)}</b></span>
+  <span class="role">💹 เทรด: <b>${esc(t.trader)}</b></span>`;
+}
+const pos = t => t.open ? `<span class="chip">${t.open.dir > 0 ? "Long" : "Short"} @ ${t.open.entry.toPrecision(6)}</span>` : `<span class="sub">ไม่มีสถานะ</span>`;
+
+$("alive").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมาชิก 3 ฝ่าย</th><th>สถานะ</th><th class="n">เงิน</th><th class="n">สัปดาห์นี้</th><th class="n">รวม</th><th class="n">ไม้ / ชนะ</th></tr>` +
+  alive.map(t => `<tr><td><b>${t.id}</b><div class="sub">รุ่น ${t.gen}${t.parent ? " · ลูกของ " + t.parent : ""}</div></td>
+  <td>${t.symbol}<div class="sub">${t.tf}</div></td><td>${roles(t)}</td><td>${pos(t)}</td>
+  <td class="n">${thb(t.equity)}</td><td class="n ${cls(t.week)}">${pct(t.week)}</td><td class="n ${cls(t.total)}">${pct(t.total)}</td>
+  <td class="n">${t.trades} / ${t.winrate == null ? "–" : (t.winrate * 100).toFixed(0) + "%"}</td></tr>`).join("") ||
+  `<tr><td colspan="8" class="sub">ไม่มีทีมเหลือแล้ว</td></tr>`;
+
+$("dead").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมาชิก 3 ฝ่าย</th><th class="n">ยุบสัปดาห์ที่</th><th class="n">เงินตอนยุบ</th><th class="n">รวม</th></tr>` +
+  [...D.dead].reverse().map(t => `<tr><td><b>${t.id}</b><div class="sub">รุ่น ${t.gen}${t.parent ? " · ลูกของ " + t.parent : ""}</div></td>
+  <td>${t.symbol} ${t.tf}</td><td>${roles(t)}</td><td class="n">${t.died_week}</td><td class="n">${thb(t.equity)}</td><td class="n ${cls(t.total)}">${pct(t.total)}</td></tr>`).join("") ||
+  `<tr><td colspan="6" class="sub">ยังไม่มีทีมถูกยุบ</td></tr>`;
+
+$("events").innerHTML = D.events.map(e => `<tr><td class="sub" style="white-space:nowrap">${e.t}</td><td>${esc(e.msg)}</td></tr>`).join("");
+
+const c = D.config;
+$("rules").innerHTML = [
+  `เริ่ม ${c.initial_teams} ทีม ทีมละ 3 ฝ่าย (กลยุทธ์ · วิเคราะห์ข้อมูล · เทรด) ได้ทุนทีมละ ${c.capital_thb.toLocaleString()} บาท`,
+  `สรุปผลทุกวันจันทร์ 00:00 น. (เวลาไทย)`,
+  `ผลตอบแทนสัปดาห์ต่ำกว่า ${pct(c.disband_if_week_return_below)} → ยุบทีม`,
+  ...c.spawn_rules.map(r => `ผลตอบแทนสัปดาห์ ≥ ${pct(r.min_return)} → ตั้งทีมใหม่ ${r.new_teams} ทีม (ทีมลูกได้สูตรของทีมแม่ที่ปรับเล็กน้อย และได้ทุนใหม่ ${c.capital_thb.toLocaleString()} บาท)`),
+  c.min_teams ? `ถ้าเหลือน้อยกว่า ${c.min_teams} ทีม จะตั้งทีมสุ่มใหม่เติมให้ครบ` : `ไม่มีการเติมทีมอัตโนมัติ (ยุบหมดคือจบ)`,
+  `ค่าธรรมเนียม 0.1% ต่อฝั่ง + slippage 0.05% · ไม่ใช้เลเวอเรจ · เป็นการเทรดกระดาษ (paper trade) ไม่มีเงินจริง`,
+].map(x => `<li>${x}</li>`).join("");
+
+// ---- weekly diverging bar chart
+const tip = $("tip");
+function showTip(e, h) { tip.innerHTML = h; tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 12, innerWidth - 220) + "px"; tip.style.top = (e.clientY + 12) + "px"; }
+function hideTip() { tip.style.display = "none"; }
+const wk = $("wk");
+wk.innerHTML = D.reviews.map((r, i) => `<option value="${i}">สัปดาห์ ${r.week} (${r.t})</option>`).reverse().join("") + `<option value="live">สัปดาห์นี้ (ยังไม่จบ)</option>`;
+function draw() {
+  let rows, info = "";
+  if (wk.value === "live") rows = D.alive.map(t => ({id: t.id, return: t.week, equity: t.equity}));
+  else {
+    const r = D.reviews[+wk.value]; rows = r.rows;
+    info = `ยุบ: ${r.disbanded.join(", ") || "–"} · ตั้งใหม่: ${r.spawned.join(", ") || "–"}`;
+  }
+  $("wkinfo").textContent = info;
+  rows = [...rows].sort((a, b) => b.return - a.return);
+  if (!rows.length) { $("chart").innerHTML = `<div class="sub">ยังไม่มีข้อมูล</div>`; return; }
+  const W = Math.max(Math.min($("chart").clientWidth || 900, 1100), 360), rowH = 22, padL = 48, padR = 70, H = rows.length * rowH + 28;
+  const mx = Math.max(0.01, ...rows.map(r => Math.abs(r.return)));
+  const x = v => padL + (W - padL - padR) / 2 + v / mx * (W - padL - padR) / 2;
+  const x0 = x(0);
+  let s = `<svg width="${W}" height="${H}" role="img" aria-label="ผลตอบแทนรายสัปดาห์">`;
+  [-1, -0.5, 0.5, 1].forEach(f => s += `<line x1="${x(f*mx)}" x2="${x(f*mx)}" y1="0" y2="${H-20}" stroke="var(--grid)"/><text x="${x(f*mx)}" y="${H-6}" text-anchor="middle">${pct(f*mx)}</text>`);
+  rows.forEach((r, i) => {
+    const y = i * rowH + 3, w = Math.abs(x(r.return) - x0), bx = Math.min(x0, x(r.return));
+    const col = r.return >= 0 ? "var(--pos)" : "var(--neg)";
+    s += `<g class="bar" data-i="${i}"><rect x="0" y="${y-2}" width="${W}" height="${rowH}" fill="transparent"/>
+      <text x="${padL-8}" y="${y+13}" text-anchor="end" style="fill:var(--text-primary)">${r.id}</text>
+      <rect x="${bx}" y="${y+2}" width="${Math.max(w,1)}" height="${rowH-8}" rx="3" fill="${col}"/>
+      <text x="${r.return >= 0 ? x(r.return)+6 : x0+6}" y="${y+13}">${pct(r.return)}</text></g>`;
+  });
+  s += `<line x1="${x0}" x2="${x0}" y1="0" y2="${H-20}" stroke="var(--text-secondary)"/></svg>`;
+  $("chart").innerHTML = s;
+  $("chart").querySelectorAll(".bar").forEach(g => {
+    const r = rows[+g.dataset.i];
+    g.addEventListener("mousemove", e => showTip(e, `<b>${r.id}</b><br>ผลตอบแทน ${pct(r.return)}<br>เงิน ${thb(r.equity)}`));
+    g.addEventListener("mouseleave", hideTip);
+  });
+}
+wk.onchange = draw; draw(); addEventListener("resize", draw);
+</script></body></html>
