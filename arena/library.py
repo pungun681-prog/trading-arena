@@ -165,3 +165,19 @@ CREDITS = {
     "supertrend": ("Olivier Seban", "Supertrend indicator (2009)"),
     "double_revert": ("John Bollinger", "Bollinger on Bollinger Bands (2001)"),
 }
+
+
+# methods learned from open-source code on GitHub that passed the gold backtest (arena/github_learn.py)
+def _github_approved():
+    import json
+    import os
+    from .github_library import GITHUB
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "state", "github_approved.json")
+    try:
+        keys = json.load(open(path))
+    except (OSError, ValueError):
+        return {}
+    return {k: GITHUB[k] for k in keys if k in GITHUB}
+
+
+LIBRARY.update(_github_approved())

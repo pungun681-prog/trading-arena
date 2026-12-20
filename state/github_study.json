@@ -1,0 +1,348 @@
+{
+ "tested": 1797790134179,
+ "results": [
+  {
+   "key": "gh_hlhb",
+   "name": "HLHB \u0e1f\u0e2d\u0e40\u0e23\u0e47\u0e01\u0e0b\u0e4c",
+   "by": "freqtrade/freqtrade-strategies (hlhb.py)",
+   "source": "https://github.com/freqtrade/freqtrade-strategies",
+   "genome": {
+    "symbol": "PAXGUSDT",
+    "timeframe": "4h",
+    "strategist": {
+     "strategy": "gh_hlhb",
+     "params": {
+      "adx_lvl": 18
+     },
+     "allow_short": false
+    },
+    "analyst": {
+     "filter": "none",
+     "adx_level": 27,
+     "vol_min": 0.0092,
+     "vol_max": 0.0327
+    },
+    "trader": {
+     "risk_pct": 0.007,
+     "stop_atr": 3.658,
+     "tp_atr": 4.5705
+    },
+    "market": "gold"
+   },
+   "train_return": 0.5286596056624597,
+   "test": {
+    "return": 1.415771287985478,
+    "max_dd": 0.22999861976433278,
+    "trades": 113,
+    "winrate": 0.3805309734513274,
+    "profit_factor": 1.7232761926282512,
+    "bust": false,
+    "buy_hold": 0.36488512241054605
+   },
+   "down_return": -0.24059999999999537,
+   "checks": {
+    "exam_profit": true,
+    "profit_factor": true,
+    "no_bust": true,
+    "drawdown": true,
+    "falling_gold": true
+   },
+   "passed": true
+  },
+  {
+   "key": "gh_volsys",
+   "name": "\u0e23\u0e30\u0e1a\u0e1a\u0e04\u0e27\u0e32\u0e21\u0e1c\u0e31\u0e19\u0e1c\u0e27\u0e19",
+   "by": "freqtrade/freqtrade-strategies (VolatilitySystem.py)",
+   "source": "https://github.com/freqtrade/freqtrade-strategies",
+   "genome": {
+    "symbol": "PAXGUSDT",
+    "timeframe": "4h",
+    "strategist": {
+     "strategy": "gh_volsys",
+     "params": {
+      "n": 5,
+      "mult": 2.0608
+     },
+     "allow_short": true
+    },
+    "analyst": {
+     "filter": "none",
+     "adx_level": 23,
+     "vol_min": 0.006,
+     "vol_max": 0.0305
+    },
+    "trader": {
+     "risk_pct": 0.0275,
+     "stop_atr": 2.2028,
+     "tp_atr": 7.2924
+    },
+    "market": "gold"
+   },
+   "train_return": 0.6894130807982706,
+   "test": {
+    "return": 3.509935129685286,
+    "max_dd": 0.30198391895050003,
+    "trades": 106,
+    "winrate": 0.44339622641509435,
+    "profit_factor": 1.966510042500489,
+    "bust": false,
+    "buy_hold": 0.36488512241054605
+   },
+   "down_return": 0.31315951073943604,
+   "checks": {
+    "exam_profit": true,
+    "profit_factor": true,
+    "no_bust": true,
+    "drawdown": true,
+    "falling_gold": true
+   },
+   "passed": true
+  },
+  {
+   "key": "gh_pinbar",
+   "name": "\u0e1e\u0e34\u0e19\u0e1a\u0e32\u0e23\u0e4c\u0e43\u0e19\u0e1e\u0e31\u0e14\u0e40\u0e2a\u0e49\u0e19\u0e04\u0e48\u0e32\u0e40\u0e09\u0e25\u0e35\u0e48\u0e22",
+   "by": "Alorse/pinescript-strategies (Pin Bar Magic v1)",
+   "source": "https://github.com/Alorse/pinescript-strategies",
+   "genome": {
+    "symbol": "PAXGUSDT",
+    "timeframe": "4h",
+    "strategist": {
+     "strategy": "gh_pinbar",
+     "params": {
+      "tail": 0.5712
+     },
+     "allow_short": true
+    },
+    "analyst": {
+     "filter": "none",
+     "adx_level": 27,
+     "vol_min": 0.0053,
+     "vol_max": 0.0525
+    },
+    "trader": {
+     "risk_pct": 0.0235,
+     "stop_atr": 3.4802,
+     "tp_atr": 7.6289
+    },
+    "market": "gold"
+   },
+   "train_return": 0.6360832894821438,
+   "test": {
+    "return": 0.901951438002123,
+    "max_dd": 0.2594330168580613,
+    "trades": 82,
+    "winrate": 0.36585365853658536,
+    "profit_factor": 1.4164867275017354,
+    "bust": false,
+    "buy_hold": 0.36488512241054605
+   },
+   "down_return": -0.008529999999998927,
+   "checks": {
+    "exam_profit": true,
+    "profit_factor": true,
+    "no_bust": true,
+    "drawdown": true,
+    "falling_gold": true
+   },
+   "passed": true
+  },
+  {
+   "key": "gh_exceed",
+   "name": "\u0e41\u0e17\u0e48\u0e07\u0e01\u0e25\u0e37\u0e19\u0e01\u0e34\u0e19\u0e43\u0e15\u0e49\u0e40\u0e2a\u0e49\u0e19\u0e01\u0e25\u0e32\u0e07",
+   "by": "Alorse/pinescript-strategies (Exceeded candle)",
+   "source": "https://github.com/Alorse/pinescript-strategies",
+   "genome": {
+    "symbol": "PAXGUSDT",
+    "timeframe": "4h",
+    "strategist": {
+     "strategy": "gh_exceed",
+     "params": {
+      "bb_n": 18,
+      "k": 2.2201
+     },
+     "allow_short": false
+    },
+    "analyst": {
+     "filter": "none",
+     "adx_level": 23,
+     "vol_min": 0.0077,
+     "vol_max": 0.0472
+    },
+    "trader": {
+     "risk_pct": 0.012,
+     "stop_atr": 3.7817,
+     "tp_atr": 2.2004
+    },
+    "market": "gold"
+   },
+   "train_return": 0.28315589512873496,
+   "test": {
+    "return": -0.6190424782374133,
+    "max_dd": 0.7261557936278935,
+    "trades": 48,
+    "winrate": 0.6041666666666666,
+    "profit_factor": 0.7108502355265451,
+    "bust": false,
+    "buy_hold": 0.36488512241054605
+   },
+   "down_return": -0.042559632198230446,
+   "checks": {
+    "exam_profit": false,
+    "profit_factor": false,
+    "no_bust": true,
+    "drawdown": false,
+    "falling_gold": true
+   },
+   "passed": false
+  },
+  {
+   "key": "gh_emarsi",
+   "name": "EMA \u0e15\u0e31\u0e14 + RSI \u0e2d\u0e2d\u0e01",
+   "by": "Alorse/pinescript-strategies (Trend EMA + RSI)",
+   "source": "https://github.com/Alorse/pinescript-strategies",
+   "genome": {
+    "symbol": "PAXGUSDT",
+    "timeframe": "1h",
+    "strategist": {
+     "strategy": "gh_emarsi",
+     "params": {
+      "long_n": 134,
+      "rsi_exit": 78
+     },
+     "allow_short": false
+    },
+    "analyst": {
+     "filter": "none",
+     "adx_level": 22,
+     "vol_min": 0.0095,
+     "vol_max": 0.0567
+    },
+    "trader": {
+     "risk_pct": 0.0487,
+     "stop_atr": 2.9713,
+     "tp_atr": 6.3741
+    },
+    "market": "gold"
+   },
+   "train_return": 1.0129307126309306,
+   "test": {
+    "return": 0.8052737754331238,
+    "max_dd": 0.4008396946564886,
+    "trades": 69,
+    "winrate": 0.4492753623188406,
+    "profit_factor": 1.2508428647049679,
+    "bust": false,
+    "buy_hold": 0.3619624060150377
+   },
+   "down_return": -0.13833253406583668,
+   "checks": {
+    "exam_profit": true,
+    "profit_factor": true,
+    "no_bust": true,
+    "drawdown": true,
+    "falling_gold": true
+   },
+   "passed": true
+  },
+  {
+   "key": "gh_pbwin",
+   "name": "\u0e2b\u0e19\u0e49\u0e32\u0e15\u0e48\u0e32\u0e07\u0e22\u0e48\u0e2d\u0e15\u0e31\u0e27\u0e17\u0e2d\u0e07\u0e04\u0e33",
+   "by": "ilahuerta-IA/backtrader-pullback-window-xauusd",
+   "source": "https://github.com/ilahuerta-IA/backtrader-pullback-window-xauusd",
+   "genome": {
+    "symbol": "PAXGUSDT",
+    "timeframe": "1h",
+    "strategist": {
+     "strategy": "gh_pbwin",
+     "params": {
+      "fast": 10,
+      "slow": 22,
+      "max_pull": 1,
+      "window": 8
+     },
+     "allow_short": false
+    },
+    "analyst": {
+     "filter": "none",
+     "adx_level": 26,
+     "vol_min": 0.0038,
+     "vol_max": 0.0442
+    },
+    "trader": {
+     "risk_pct": 0.0461,
+     "stop_atr": 1.1779,
+     "tp_atr": 6.8361
+    },
+    "market": "gold"
+   },
+   "train_return": 0.9834652403618109,
+   "test": {
+    "return": 1.485350030177588,
+    "max_dd": 0.51353518588288,
+    "trades": 80,
+    "winrate": 0.3125,
+    "profit_factor": 1.3669462839281268,
+    "bust": false,
+    "buy_hold": 0.3619624060150377
+   },
+   "down_return": -0.06319208237400542,
+   "checks": {
+    "exam_profit": true,
+    "profit_factor": true,
+    "no_bust": true,
+    "drawdown": true,
+    "falling_gold": true
+   },
+   "passed": true
+  },
+  {
+   "key": "gh_rsidiv",
+   "name": "RSI \u0e44\u0e14\u0e40\u0e27\u0e2d\u0e23\u0e4c\u0e40\u0e08\u0e19\u0e0b\u0e4c",
+   "by": "MT5-Automation-Labs/mt5-xauusd-bot (rsi_divergence.py)",
+   "source": "https://github.com/MT5-Automation-Labs/mt5-xauusd-bot",
+   "genome": {
+    "symbol": "PAXGUSDT",
+    "timeframe": "1h",
+    "strategist": {
+     "strategy": "gh_rsidiv",
+     "params": {
+      "look": 33,
+      "zone": 41
+     },
+     "allow_short": false
+    },
+    "analyst": {
+     "filter": "none",
+     "adx_level": 22,
+     "vol_min": 0.002,
+     "vol_max": 0.0234
+    },
+    "trader": {
+     "risk_pct": 0.0426,
+     "stop_atr": 3.6937,
+     "tp_atr": 5.5704
+    },
+    "market": "gold"
+   },
+   "train_return": 0.2931481563246148,
+   "test": {
+    "return": -0.7660554306365347,
+    "max_dd": 0.9014642187601009,
+    "trades": 130,
+    "winrate": 0.5846153846153846,
+    "profit_factor": 0.8087314571336197,
+    "bust": false,
+    "buy_hold": 0.3619624060150377
+   },
+   "down_return": 0.020314194954350828,
+   "checks": {
+    "exam_profit": false,
+    "profit_factor": false,
+    "no_bust": true,
+    "drawdown": false,
+    "falling_gold": true
+   },
+   "passed": false
+  }
+ ]
+}

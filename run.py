@@ -61,7 +61,7 @@ def report(st):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["study", "init", "tick", "replay", "report"])
+    ap.add_argument("cmd", choices=["study", "init", "tick", "replay", "report", "github"])
     ap.add_argument("--months", type=int, default=6)
     ap.add_argument("--trials", type=int, default=150, help="จำนวนแบบที่แต่ละทีมลองตอนเรียน")
     ap.add_argument("--offline", action="store_true")
@@ -69,6 +69,16 @@ def main():
     ap.add_argument("--start", help="เวลาเริ่มแข่ง (ISO 8601) สำหรับ init")
     a = ap.parse_args()
     book = engine.CandleBook(offline=a.offline)
+
+    if a.cmd == "github":
+        from arena import github_learn
+        out, ok = github_learn.run(trials=a.trials)
+        for r in out:
+            t = r["test"]
+            print(f"{r['key']:10} exam {t['return']:+8.1%}  dd {t['max_dd']:.0%}  falling gold {r['down_return']:+6.1%}  "
+                  + ("ผ่าน" if r["passed"] else "ไม่ผ่าน"))
+        print("เข้าห้องสมุด:", ", ".join(ok) or "-")
+        return
 
     if a.cmd == "study":
         from arena.study import run_study

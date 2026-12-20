@@ -1,0 +1,16 @@
+{
+ "scanned": "2026-12-20",
+ "read": {
+  "freqtrade/freqtrade-strategies": ["hlhb.py", "futures/VolatilitySystem.py", "HourBasedStrategy.py (same as our session filters, not added)"],
+  "Alorse/pinescript-strategies": ["Pin Bar Magic v1", "Exceeded candle", "Tendency EMA + RSI"],
+  "ilahuerta-IA/backtrader-pullback-window-xauusd": ["README: 4-phase pullback window"],
+  "MT5-Automation-Labs/mt5-xauusd-bot": ["rsi_divergence.py", "momentum_breakout.py (overlaps gh_volsys, not added)"],
+  "kernc/backtesting.py": ["framework only, no new strategy"]
+ },
+ "skipped_unsafe": [
+  "thunderstrike668/forex-c15-trader-strategy-mt4", "lightningfast66/forex-stgfx-advanced-strategy-mt4",
+  "lightningfast66/forex-prime-trx-mt4-strategy",
+  "reason: no source code, only 'official' download pages; common malware pattern"
+ ],
+ "rule": "read code as text only, never run it; rewrite the idea in arena/github_library.py; it joins the library only if `python run.py github` passes it"
+}
