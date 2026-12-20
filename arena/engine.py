@@ -1,4 +1,4 @@
-"""The arena: runs every team candle by candle and holds the monthly review (ยุบทีม / ตั้งทีมใหม่)."""
+"""The arena: runs every team candle by candle and holds the weekly review (ยุบทีม / ตั้งทีมใหม่)."""
 import json
 import random
 import time
@@ -18,9 +18,9 @@ DEFAULT_CONFIG = {
     "capital": 1_000,            # USD for gold, baht for crypto
     # a team whose money falls below this is bust (เจ๊ง) and leaves at once
     "bust_below_thb": 1_000,
-    # monthly review (1st of each month, 00:00 Bangkok)
-    "disband_after_losing_months": 0,   # 0 = off; 2 = disband after 2 losing months in a row
-    "spawn_rules": [],                  # e.g. [{"min_return": 0.5, "new_teams": 1}] per month
+    # weekly review when the market closes (Saturday 05:00 Bangkok)
+    "disband_after_losing_weeks": 0,   # 0 = off; 2 = disband after 2 losing months in a row
+    "spawn_rules": [],                  # e.g. [{"min_return": 0.5, "new_teams": 1}] per week
     "min_teams": 0,      # 0 = follow the rules strictly; >0 = refill with fresh random teams
     "max_teams": 60,     # safety cap
     "seed": 42,
@@ -36,6 +36,15 @@ def next_monday_bkk(ms):
     d = datetime.fromtimestamp(ms / 1000, BKK)
     monday = (d - timedelta(days=d.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
     return int((monday + timedelta(days=7)).timestamp() * 1000)
+
+
+def next_review_bkk(ms):
+    """Next forex close: Friday 22:00 UTC = Saturday 05:00 Bangkok time."""
+    d = datetime.fromtimestamp(ms / 1000, BKK)
+    sat = (d + timedelta(days=(5 - d.weekday()) % 7)).replace(hour=5, minute=0, second=0, microsecond=0)
+    if sat.timestamp() * 1000 <= ms:
+        sat += timedelta(days=7)
+    return int(sat.timestamp() * 1000)
 
 
 def next_month_bkk(ms):
@@ -55,8 +64,8 @@ def new_arena(config=None, start_ms=None, genomes=None):
     cfg = {**DEFAULT_CONFIG, **(config or {})}
     start = start_ms or now_ms()
     st = {
-        "config": cfg, "created": start, "clock": start, "month": 1,
-        "month_start": start, "next_review": next_month_bkk(start),
+        "config": cfg, "created": start, "clock": start, "week": 1,
+        "week_start": start, "next_review": next_review_bkk(start),
         "next_id": 1, "rng_calls": 0,
         "teams": [], "graveyard": [], "reviews": [], "events": [],
     }
@@ -86,7 +95,7 @@ def _add_team(st, genome, parent, born):
         "id": tid, "parent": parent["id"] if parent else None, "generation": gen, "born": born,
         "genome": genome, "cash": float(cap), "position": None, "last_t": None,
         "period_start_equity": float(cap), "equity": float(cap), "bust_below": st["config"]["bust_below_thb"],
-        "lose_streak": 0, "trades": [], "n_trades": 0, "wins": 0, "monthly": [], "curve": [[born, float(cap)]],
+        "lose_streak": 0, "trades": [], "n_trades": 0, "wins": 0, "weekly": [], "curve": [[born, float(cap)]],
     }
     st["teams"].append(team)
     return team
@@ -168,6 +177,11 @@ def _record(team, pos, t, exit_px, pnl, reason):
 def _close_gold(team, price, t, reason):
     pos = team["position"]
     pnl = gx.floating_thb(pos, price)
+    if "_rets" in team:   # for the manager's risk review: each trade as a % of the balance
+        team["_rets"].append(pnl / team["cash"] if team["cash"] > 0 else -1.0)
+        team["_lots"].append(pos["lots"])
+        team["_hold"].append(t - pos["t"])
+        team["_reasons"].append(reason)
     team["cash"] += pnl
     _record(team, pos, t, price, pnl, reason)
 
@@ -317,35 +331,35 @@ def advance(st, until_ms, book):
         run_team(team, book.get(g["symbol"], g["timeframe"], frm, until_ms), until_ms)
     for team in [t for t in st["teams"] if t.get("bust_t")]:
         st["teams"].remove(team)
-        team.update({"died": team["bust_t"], "died_month": st["month"], "cause": "bust",
+        team.update({"died": team["bust_t"], "died_week": st["week"], "cause": "bust",
                      "final_return": round(team["equity"] / st["config"]["capital"] - 1, 4)})
         st["graveyard"].append(team)
         _log(st, team["bust_t"], f"{team['id']} เงินหมด: เหลือ {team['equity']:,.0f} {currency(st['config'])}")
     st["clock"] = max(st["clock"], until_ms)
 
 
-# ---------------------------------------------------------------- monthly review
+# ---------------------------------------------------------------- weekly review
 
 def g_is_gold(team):
     return team["genome"].get("market") == "gold"
 
 
 def review(st, t):
-    """Monthly review on the 1st of each month."""
+    """Weekly review when the gold market closes (Friday 22:00 UTC = Saturday 05:00 Bangkok)."""
     cfg = st["config"]
     rng = _rng(st)
     survivors, spawned, disbanded, rows = [], [], [], []
     for team in st["teams"]:
         ret = team["equity"] / team["period_start_equity"] - 1
         team["lose_streak"] = team["lose_streak"] + 1 if ret < 0 else 0
-        team["monthly"].append({"month": st["month"], "return": round(ret, 4), "equity": round(team["equity"], 2)})
+        team["weekly"].append({"week": st["week"], "return": round(ret, 4), "equity": round(team["equity"], 2)})
         rows.append({"id": team["id"], "return": round(ret, 4), "equity": round(team["equity"], 2)})
-        limit = cfg["disband_after_losing_months"]
+        limit = cfg["disband_after_losing_weeks"]
         if limit and team["lose_streak"] >= limit:
             if team["position"]:
                 (_close_gold if g_is_gold(team) else _close)(team, team["last_price"], t, "disband")
                 mark(team, team["last_price"])
-            team.update({"died": t, "died_month": st["month"], "cause": "losing_months",
+            team.update({"died": t, "died_week": st["week"], "cause": "losing_weeks",
                          "final_return": round(team["equity"] / cfg["capital"] - 1, 4)})
             disbanded.append(team)
             continue
@@ -368,20 +382,20 @@ def review(st, t):
         refill.append(_add_team(st, random_genome(rng), parent=None, born=t)["id"])
     for team in st["teams"]:
         team["period_start_equity"] = team["equity"]
-    busted = [x["id"] for x in st["graveyard"] if x.get("cause") == "bust" and x["died_month"] == st["month"]]
-    st["reviews"].append({"month": st["month"], "t": t, "rows": rows, "bust": busted,
+    busted = [x["id"] for x in st["graveyard"] if x.get("cause") == "bust" and x["died_week"] == st["week"]]
+    st["reviews"].append({"week": st["week"], "t": t, "rows": rows, "bust": busted,
                           "disbanded": [x["id"] for x in disbanded], "spawned": new_ids, "refill": refill,
                           "alive_after": len(st["teams"])})
-    label = datetime.fromtimestamp((t - 1) / 1000, BKK).strftime("%m/%Y")
-    msg = f"สรุปเดือน {label}: เจ๊ง {len(busted)} ทีม, ยุบ {len(disbanded)} ทีม, ตั้งใหม่ {len(new_ids)} ทีม"
+    label = datetime.fromtimestamp(t / 1000, BKK).strftime("%d/%m/%Y")
+    msg = f"สรุปสัปดาห์ที่ {st['week']} ({label}): เจ๊ง {len(busted)} ทีม, ยุบ {len(disbanded)} ทีม, ตั้งใหม่ {len(new_ids)} ทีม"
     _log(st, t, msg + f" → เหลือ {len(st['teams'])} ทีม")
-    st["month"] += 1
-    st["month_start"] = t
-    st["next_review"] = next_month_bkk(t)
+    st["week"] += 1
+    st["week_start"] = t
+    st["next_review"] = next_review_bkk(t)
 
 
 def run_until(st, target_ms, book):
-    """Advance the clock, holding every monthly review that falls on the way."""
+    """Advance the clock, holding every weekly review that falls on the way."""
     while st["next_review"] <= target_ms:
         advance(st, st["next_review"], book)
         review(st, st["next_review"])

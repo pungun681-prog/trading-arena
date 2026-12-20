@@ -29,7 +29,7 @@ def team_row(t, cap):
         "week": round(t["equity"] / t["period_start_equity"] - 1, 4) if "died" not in t else None,
         "trades": t["n_trades"], "winrate": round(t["wins"] / t["n_trades"], 3) if t["n_trades"] else None,
         "open": ({"dir": t["position"]["dir"], "entry": t["position"]["entry"], "lots": t["position"].get("lots")} if t.get("position") else None),
-        "died_week": t.get("died_month"), "cause": t.get("cause"), "weekly": t["monthly"],
+        "died_week": t.get("died_week"), "cause": t.get("cause"), "weekly": t["weekly"],
         "last_trades": t["trades"][-5:],
     }
 
@@ -37,11 +37,11 @@ def team_row(t, cap):
 def build(st, title="สนามแข่ง 10 ทีมเทรดทอง"):
     cap = st["config"]["capital"]
     payload = {
-        "title": title, "updated": fmt(st["clock"]), "week": st["month"], "next_review": fmt(st["next_review"]),
+        "title": title, "updated": fmt(st["clock"]), "week": st["week"], "next_review": fmt(st["next_review"]),
         "config": st["config"],
         "alive": [team_row(t, cap) for t in st["teams"]],
         "dead": [team_row(t, cap) for t in st["graveyard"]],
-        "reviews": [{"week": r["month"], "bust": r.get("bust", []), "t": fmt(r["t"]), "rows": r["rows"], "disbanded": r["disbanded"],
+        "reviews": [{"week": r["week"], "bust": r.get("bust", []), "t": fmt(r["t"]), "rows": r["rows"], "disbanded": r["disbanded"],
                      "spawned": r["spawned"], "refill": r.get("refill", []), "alive_after": r["alive_after"]}
                     for r in st["reviews"]],
         "events": [{"t": fmt(e["t"]), "msg": e["msg"]} for e in st["events"][-40:]][::-1],
@@ -86,8 +86,8 @@ svg text{fill:var(--text-secondary);font-size:11px}
 <div id="banner"></div>
 <div class="tiles" id="tiles"></div>
 
-<h2>ผลตอบแทนรายเดือนของแต่ละทีม</h2>
-<div class="card"><div class="weeksel">เดือน: <select id="wk"></select> <span class="sub" id="wkinfo"></span></div><div id="chart"></div></div>
+<h2>ผลตอบแทนรายสัปดาห์ของแต่ละทีม</h2>
+<div class="card"><div class="weeksel">สัปดาห์: <select id="wk"></select> <span class="sub" id="wkinfo"></span></div><div id="chart"></div></div>
 
 <h2>ทีมที่ยังอยู่ (เรียงตามผลตอบแทนรวม)</h2>
 <div class="card"><table id="alive"></table></div>
@@ -112,7 +112,7 @@ const cls = v => v == null ? "" : v > 0 ? "up" : v < 0 ? "down" : "";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 $("title").textContent = D.title;
-$("sub").textContent = `อัปเดต ${D.updated} (เวลาไทย) · เดือนที่ ${D.week} · สรุปผลครั้งถัดไป ${D.next_review}`;
+$("sub").textContent = `อัปเดต ${D.updated} (เวลาไทย) · สัปดาห์ที่ ${D.week} · สรุปผลครั้งถัดไป ${D.next_review}`;
 if (D.simulated) $("banner").innerHTML = `<div class="banner">⚠️ ข้อมูลชุดนี้เป็น<b>การจำลองย้อนหลัง</b> (replay) ไม่ใช่ forward test จริง</div>`;
 
 const alive = [...D.alive].sort((a, b) => b.total - a.total);
@@ -132,14 +132,14 @@ function roles(t) {
 }
 const pos = t => t.open ? `<span class="chip">${t.open.dir > 0 ? "Buy" : "Sell"} ${t.open.lots ? t.open.lots.toFixed(2) + " lot " : ""}@ ${t.open.entry.toPrecision(6)}</span>` : `<span class="sub">ไม่มีสถานะ</span>`;
 
-$("alive").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมาชิก 3 ฝ่าย</th><th>สถานะ</th><th class="n">เงิน</th><th class="n">เดือนนี้</th><th class="n">รวม</th><th class="n">ไม้ / ชนะ</th></tr>` +
+$("alive").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมาชิก 3 ฝ่าย</th><th>สถานะ</th><th class="n">เงิน</th><th class="n">สัปดาห์นี้</th><th class="n">รวม</th><th class="n">ไม้ / ชนะ</th></tr>` +
   alive.map(t => `<tr><td><b>${t.id}</b><div class="sub">รุ่น ${t.gen}${t.parent ? " · ลูกของ " + t.parent : ""}</div></td>
   <td>${t.symbol}<div class="sub">${t.tf}</div></td><td>${roles(t)}</td><td>${pos(t)}</td>
   <td class="n">${thb(t.equity)}</td><td class="n ${cls(t.week)}">${pct(t.week)}</td><td class="n ${cls(t.total)}">${pct(t.total)}</td>
   <td class="n">${t.trades} / ${t.winrate == null ? "–" : (t.winrate * 100).toFixed(0) + "%"}</td></tr>`).join("") ||
   `<tr><td colspan="8" class="sub">ไม่มีทีมเหลือแล้ว</td></tr>`;
 
-$("dead").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมาชิก 3 ฝ่าย</th><th class="n">ออกเดือนที่</th><th class="n">เงินตอนยุบ</th><th class="n">รวม</th></tr>` +
+$("dead").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมาชิก 3 ฝ่าย</th><th class="n">ออกสัปดาห์ที่</th><th class="n">เงินตอนยุบ</th><th class="n">รวม</th></tr>` +
   [...D.dead].reverse().map(t => `<tr><td><b>${t.id}</b><div class="sub">รุ่น ${t.gen}${t.parent ? " · ลูกของ " + t.parent : ""}</div></td>
   <td>${t.symbol} ${t.tf}</td><td>${roles(t)}</td><td class="n">${t.died_week} <span class="sub">${t.cause === "bust" ? "เจ๊ง" : "ยุบ"}</span></td><td class="n">${thb(t.equity)}</td><td class="n ${cls(t.total)}">${pct(t.total)}</td></tr>`).join("") ||
   `<tr><td colspan="6" class="sub">ยังไม่มีทีมถูกยุบ</td></tr>`;
@@ -151,9 +151,9 @@ $("rules").innerHTML = [
   `เริ่ม ${c.initial_teams} ทีม ทีมละ 3 ฝ่าย (กลยุทธ์ · วิเคราะห์ข้อมูล · เทรด) ได้ทุนทีมละ ${thb(c.capital)}`,
   c.market === "gold" ? `เทรดทองคำ XAUUSD แบบบัญชี forex ไม้ 0.01–0.05 lot · margin 1:100 · เงินไม่พอวาง margin 0.01 lot = เงินหมด ออกจากการแข่งทันที`
                       : `เงินของทีมเหลือต่ำกว่า ${thb(c.bust_below_thb)} เมื่อไหร่ = เจ๊ง ออกจากการแข่งทันที`,
-  `สรุปผลทุกวันที่ 1 ของเดือน 00:00 น. (เวลาไทย)`,
-  ...(c.disband_after_losing_months ? [`ขาดทุนติดต่อกัน ${c.disband_after_losing_months} เดือน → ยุบทีม`] : []),
-  ...c.spawn_rules.map(r => `ผลตอบแทนเดือน ≥ ${pct(r.min_return)} → ตั้งทีมใหม่ ${r.new_teams} ทีม (ทีมลูกได้สูตรของทีมแม่ที่ปรับเล็กน้อย และได้ทุนใหม่ ${thb(c.capital)})`),
+  `สรุปผลทุกสัปดาห์ตอนตลาดทองปิด: เสาร์ 05:00 น. เวลาไทย (ศุกร์ 22:00 UTC)`,
+  ...(c.disband_after_losing_weeks ? [`ขาดทุนติดต่อกัน ${c.disband_after_losing_weeks} สัปดาห์ → ยุบทีม`] : []),
+  ...c.spawn_rules.map(r => `ผลตอบแทนสัปดาห์ ≥ ${pct(r.min_return)} → ตั้งทีมใหม่ ${r.new_teams} ทีม (ทีมลูกได้สูตรของทีมแม่ที่ปรับเล็กน้อย และได้ทุนใหม่ ${thb(c.capital)})`),
   c.min_teams ? `ถ้าเหลือน้อยกว่า ${c.min_teams} ทีม จะตั้งทีมสุ่มใหม่เติมให้ครบ` : `ไม่มีการเติมทีมอัตโนมัติ (ยุบหมดคือจบ)`,
   c.market === "gold" ? `spread 0.30 + slippage 0.05 ดอลลาร์ต่อฝั่ง · swap ทุกคืน · เป็นการเทรดกระดาษ (paper trade) ไม่มีเงินจริง`
                       : `ค่าธรรมเนียม 0.1% ต่อฝั่ง + slippage 0.05% · ไม่ใช้เลเวอเรจ · เป็นการเทรดกระดาษ (paper trade) ไม่มีเงินจริง`,
@@ -164,7 +164,7 @@ const tip = $("tip");
 function showTip(e, h) { tip.innerHTML = h; tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 12, innerWidth - 220) + "px"; tip.style.top = (e.clientY + 12) + "px"; }
 function hideTip() { tip.style.display = "none"; }
 const wk = $("wk");
-wk.innerHTML = D.reviews.map((r, i) => `<option value="${i}">เดือนที่ ${r.week} (${r.t})</option>`).reverse().join("") + `<option value="live">เดือนนี้ (ยังไม่จบ)</option>`;
+wk.innerHTML = D.reviews.map((r, i) => `<option value="${i}">สัปดาห์ที่ ${r.week} (${r.t})</option>`).reverse().join("") + `<option value="live">สัปดาห์นี้ (ยังไม่จบ)</option>`;
 function draw() {
   let rows, info = "";
   if (wk.value === "live") rows = D.alive.map(t => ({id: t.id, return: t.week, equity: t.equity}));
@@ -179,7 +179,7 @@ function draw() {
   const mx = Math.max(0.01, ...rows.map(r => Math.abs(r.return)));
   const x = v => padL + (W - padL - padR) / 2 + v / mx * (W - padL - padR) / 2;
   const x0 = x(0);
-  let s = `<svg width="${W}" height="${H}" role="img" aria-label="ผลตอบแทนรายเดือน">`;
+  let s = `<svg width="${W}" height="${H}" role="img" aria-label="ผลตอบแทนรายสัปดาห์">`;
   [-1, -0.5, 0.5, 1].forEach(f => s += `<line x1="${x(f*mx)}" x2="${x(f*mx)}" y1="0" y2="${H-20}" stroke="var(--grid)"/><text x="${x(f*mx)}" y="${H-6}" text-anchor="middle">${pct(f*mx)}</text>`);
   rows.forEach((r, i) => {
     const y = i * rowH + 3, w = Math.abs(x(r.return) - x0), bx = Math.min(x0, x(r.return));
