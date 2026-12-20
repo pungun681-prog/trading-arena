@@ -3,6 +3,8 @@ import html
 import json
 
 from .engine import fmt
+from .library import CREDITS, LIBRARY
+from .learning import FILTER_TH as LEARN_FILTER_TH
 from .playbooks import PLAYBOOKS
 
 STRAT_TH = {
@@ -22,7 +24,7 @@ def team_row(t, cap):
         "symbol": "XAUUSD" if g.get("market") == "gold" else g["symbol"].replace("USDT", ""), "tf": g["timeframe"],
         "strategist": (PLAYBOOKS[g["strategist"]["strategy"]]["name"] if g["strategist"]["strategy"] in PLAYBOOKS else STRAT_TH[g["strategist"]["strategy"]]) + (" (ชอร์ตได้)" if g["strategist"]["allow_short"] else ""),
         "params": g["strategist"]["params"],
-        "analyst": FILTER_TH[g["analyst"]["filter"]],
+        "analyst": LEARN_FILTER_TH[g["analyst"]["filter"]],
         "trader": (f"เสี่ยง {g['trader']['risk_pct']:.1%}/ไม้ (สูงสุด 0.05 lot)" if "risk_pct" in g["trader"] else f"ไม้ละ {g['trader']['size']:.0%}")
                   + f" · SL {g['trader']['stop_atr']:.1f} ATR · TP {g['trader']['tp_atr']:.1f} ATR",
         "equity": round(t["equity"], 2), "total": round(t["equity"] / cap - 1, 4),
@@ -31,6 +33,14 @@ def team_row(t, cap):
         "open": ({"dir": t["position"]["dir"], "entry": t["position"]["entry"], "lots": t["position"].get("lots")} if t.get("position") else None),
         "died_week": t.get("died_week"), "cause": t.get("cause"), "weekly": t["weekly"],
         "last_trades": t["trades"][-5:],
+        "confirm": (lambda c: f"{PLAYBOOKS[c['strategy']]['name']} ({PLAYBOOKS[c['strategy']].get('by', '')})" if c else None)(g["strategist"].get("confirm")),
+        "trail": g["trader"].get("trail_atr"),
+        "learned": t.get("learned", 0),
+        "journal": [{"t": fmt(e["t"])[:10], "adopted": e["adopted"], "inherited": e.get("inherited_from"),
+                     "base": [e["base_recent"], e["base_long"]],
+                     "tested": [{"role": x["role"], "source": x["source"], "what": x["what"], "recent": x["recent"],
+                                 "long": x["long"], "passed": x["passed"]} for x in e["tested"]]}
+                    for e in t.get("journal", [])[-7:]][::-1],
     }
 
 
@@ -46,6 +56,8 @@ def build(st, title="สนามแข่ง 10 ทีมเทรดทอง"
                     for r in st["reviews"]],
         "events": [{"t": fmt(e["t"]), "msg": e["msg"]} for e in st["events"][-40:]][::-1],
         "simulated": st.get("simulated", False),
+        "library": [{"name": v["name"], "by": v["by"], "source": v["source"], "idea": v["idea"]} for v in LIBRARY.values()]
+                   + [{"name": PLAYBOOKS[k]["name"], "by": by, "source": src, "idea": PLAYBOOKS[k]["idea"]} for k, (by, src) in CREDITS.items()],
     }
     data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     return TEMPLATE.replace("__TITLE__", html.escape(title)).replace("__DATA__", data)
@@ -79,6 +91,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rules li{margin:2px 0}
 svg text{fill:var(--text-secondary);font-size:11px}
 #tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:9}
+details{border-bottom:1px solid var(--grid);padding:8px 0}summary{cursor:pointer;font-weight:500}
+.jr{font-size:13px;margin:6px 0 0 14px}.jr li{margin:2px 0}.ok{color:var(--good);font-weight:600}.no{color:var(--text-secondary)}
 .weeksel{margin-bottom:8px}select{font:inherit;padding:3px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary)}
 </style></head>
 <body><div class="viz-root"><div class="wrap">
@@ -91,6 +105,14 @@ svg text{fill:var(--text-secondary);font-size:11px}
 
 <h2>ทีมที่ยังอยู่ (เรียงตามผลตอบแทนรวม)</h2>
 <div class="card"><table id="alive"></table></div>
+
+<h2>สมุดการเรียนรู้ของแต่ละทีม</h2>
+<p class="sub">ทุกวันหลังตลาดนิวยอร์กปิด (05:30 น. เวลาไทย) ทั้ง 3 ฝ่ายของทุกทีมนำไอเดียใหม่มาทดสอบ ไอเดียจะถูกนำไปใช้ก็ต่อเมื่อดีขึ้นใน 3 เดือนล่าสุด และไม่แย่ลงในรอบ 1 ปี</p>
+<div id="journal"></div>
+
+<h2>ห้องสมุดความรู้</h2>
+<p class="sub">วิธีเทรดที่นักเทรดชื่อดังเผยแพร่ไว้ในหนังสือ ทีมหยิบไปทดลองได้ทุกวัน (ไม่ใช่การลอกออเดอร์จริงของคนเหล่านี้)</p>
+<div class="card"><table id="lib"></table></div>
 
 <h2>บันทึกเหตุการณ์</h2>
 <div class="card"><table id="events"></table></div>
@@ -128,7 +150,9 @@ $("tiles").innerHTML = [
 function roles(t) {
   return `<span class="role">🧠 กลยุทธ์: <b>${esc(t.strategist)}</b> <span class="chip">${esc(Object.entries(t.params).map(([k,v])=>k+"="+v).join(" "))}</span></span>
   <span class="role">📊 วิเคราะห์: <b>${esc(t.analyst)}</b></span>
-  <span class="role">💹 เทรด: <b>${esc(t.trader)}</b></span>`;
+  ${t.confirm ? `<span class="role">📚 ใช้วิธียืนยัน: <b>${esc(t.confirm)}</b></span>` : ""}
+  <span class="role">💹 เทรด: <b>${esc(t.trader)}${t.trail ? " · trailing " + t.trail + " ATR" : ""}</b></span>
+  <span class="role">🎓 เรียนรู้แล้วนำมาใช้: <b>${t.learned} ครั้ง</b></span>`;
 }
 const pos = t => t.open ? `<span class="chip">${t.open.dir > 0 ? "Buy" : "Sell"} ${t.open.lots ? t.open.lots.toFixed(2) + " lot " : ""}@ ${t.open.entry.toPrecision(6)}</span>` : `<span class="sub">ไม่มีสถานะ</span>`;
 
@@ -144,6 +168,11 @@ $("dead").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมา�
   <td>${t.symbol} ${t.tf}</td><td>${roles(t)}</td><td class="n">${t.died_week} <span class="sub">${t.cause === "bust" ? "เจ๊ง" : "ยุบ"}</span></td><td class="n">${thb(t.equity)}</td><td class="n ${cls(t.total)}">${pct(t.total)}</td></tr>`).join("") ||
   `<tr><td colspan="6" class="sub">ยังไม่มีทีมถูกยุบ</td></tr>`;
 
+const ROLE = {strategist: "🧠 กลยุทธ์", analyst: "📊 วิเคราะห์", trader: "💹 เทรด"};
+$("journal").innerHTML = `<div class="card">` + alive.map(t => `<details><summary>${t.id} · ${esc(t.strategist)} — เรียนรู้แล้วนำมาใช้ ${t.learned} ครั้ง${t.journal[0]?.adopted ? ` · ล่าสุด: ${esc(t.journal[0].adopted)}` : ""}</summary>
+  ${t.journal.map(e => `<div class="jr"><b>${e.t}</b>${e.inherited ? ` (สืบทอดจากทีม ${e.inherited})` : ""} ${e.adopted ? `<span class="ok">นำไปใช้: ${esc(e.adopted)}</span>` : `<span class="no">ยังไม่มีไอเดียไหนดีพอ</span>`} <span class="no">(สูตรปัจจุบัน: 3 เดือน ${pct(e.base[0])} / 1 ปี ${pct(e.base[1])})</span>
+  <ul>${e.tested.map(x => `<li>${ROLE[x.role]} · <i>${esc(x.source)}</i> · ${esc(x.what)} → 3 เดือน ${pct(x.recent)} / 1 ปี ${pct(x.long)} ${x.passed ? "<span class=ok>ผ่าน</span>" : "<span class=no>ไม่ผ่าน</span>"}</li>`).join("")}</ul></div>`).join("") || `<div class="jr sub">ยังไม่มีบันทึก</div>`}</details>`).join("") + `</div>`;
+$("lib").innerHTML = `<tr><th>วิธี</th><th>ของใคร</th><th>แนวคิด</th><th>ที่มา</th></tr>` + D.library.map(l => `<tr><td><b>${esc(l.name)}</b></td><td>${esc(l.by)}</td><td>${esc(l.idea)}</td><td class="sub">${esc(l.source)}</td></tr>`).join("");
 $("events").innerHTML = D.events.map(e => `<tr><td class="sub" style="white-space:nowrap">${e.t}</td><td>${esc(e.msg)}</td></tr>`).join("");
 
 const c = D.config;
@@ -152,6 +181,7 @@ $("rules").innerHTML = [
   c.market === "gold" ? `เทรดทองคำ XAUUSD แบบบัญชี forex ไม้ 0.01–0.05 lot · margin 1:100 · เงินไม่พอวาง margin 0.01 lot = เงินหมด ออกจากการแข่งทันที`
                       : `เงินของทีมเหลือต่ำกว่า ${thb(c.bust_below_thb)} เมื่อไหร่ = เจ๊ง ออกจากการแข่งทันที`,
   `สรุปผลทุกสัปดาห์ตอนตลาดทองปิด: เสาร์ 05:00 น. เวลาไทย (ศุกร์ 22:00 UTC)`,
+  `เรียนรู้ทุกวันจันทร์–ศุกร์ 05:30 น. เวลาไทย: ทั้ง 3 ฝ่ายเสนอไอเดียใหม่ (ปรับสูตร · ยืมวิธีจากห้องสมุดนักเทรดชื่อดัง · ตัวกรองตลาด · บริหารเงิน · เรียนจากทีมที่นำ) นำไปใช้เมื่อผ่านเกณฑ์ ทีมละไม่เกิน 1 เรื่องต่อวัน`,
   ...(c.disband_after_losing_weeks ? [`ขาดทุนติดต่อกัน ${c.disband_after_losing_weeks} สัปดาห์ → ยุบทีม`] : []),
   ...c.spawn_rules.map(r => `ผลตอบแทนสัปดาห์ ≥ ${pct(r.min_return)} → ตั้งทีมใหม่ ${r.new_teams} ทีม (ทีมลูกได้สูตรของทีมแม่ที่ปรับเล็กน้อย และได้ทุนใหม่ ${thb(c.capital)})`),
   c.min_teams ? `ถ้าเหลือน้อยกว่า ${c.min_teams} ทีม จะตั้งทีมสุ่มใหม่เติมให้ครบ` : `ไม่มีการเติมทีมอัตโนมัติ (ยุบหมดคือจบ)`,

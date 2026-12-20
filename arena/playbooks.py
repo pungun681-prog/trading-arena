@@ -354,3 +354,7 @@ PLAYBOOKS = {
 # the 10 gold teams: each a different way to trade gold
 GOLD_TEAMS = ["trend_rider", "double_revert", "turtle", "supertrend", "squeeze",
               "pullback", "stoch_trend", "ensemble", "asian_breakout", "pdhl_breakout"]
+
+# methods of well-known traders (arena/library.py) are playbooks too: teams can borrow them
+from .library import LIBRARY  # noqa: E402
+PLAYBOOKS.update(LIBRARY)

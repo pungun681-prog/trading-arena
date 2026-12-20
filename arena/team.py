@@ -12,6 +12,8 @@ from . import indicators as ind
 
 STRATEGIES = ["ema_cross", "rsi_reversion", "bollinger_reversion", "donchian_breakout", "macd", "momentum"]
 FILTERS = ["none", "trend_ema200", "adx_trending", "adx_ranging", "volatility_band"]
+# analyst filters a team can learn: when to allow new trades
+LEARN_FILTERS = FILTERS + ["session_ldn_ny", "session_ny"]
 SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT"]
 TIMEFRAMES = ["1h", "4h"]
 
@@ -102,7 +104,12 @@ def compute_features(candles, genome):
     l = [x["l"] for x in candles]
     p = genome["strategist"]["params"]
     st = genome["strategist"]["strategy"]
-    f = {"close": c, "atr": ind.atr(h, l, c, 14), "ema200": ind.ema(c, 200)}
+    f = {"close": c, "atr": ind.atr(h, l, c, 14), "ema200": ind.ema(c, 200), "t": [x["t"] for x in candles]}
+    conf = genome["strategist"].get("confirm")
+    if conf:  # a method borrowed from the library or another team, used to confirm entries
+        cf = {"close": c, "atr": f["atr"], "t": f["t"]}
+        cf.update(PLAYBOOKS[conf["strategy"]]["features"](candles, conf["params"]))
+        f["_confirm"] = cf
     flt = genome["analyst"]["filter"]
     if flt.startswith("adx"):
         f["adx"] = ind.adx(h, l, c, 14)
@@ -135,7 +142,14 @@ class Strategist:
         p, st, c = g["params"], g["strategy"], f["close"][i]
         if st in PLAYBOOKS:
             want = PLAYBOOKS[st]["signal"](p, f, i, current)
-            return 0 if want == -1 and not g["allow_short"] else want
+            if want == -1 and not g["allow_short"]:
+                want = 0
+            conf = g.get("confirm")
+            if conf and want != 0 and want != current:
+                # new entry: the borrowed method must agree, otherwise stay out
+                if PLAYBOOKS[conf["strategy"]]["signal"](conf["params"], f["_confirm"], i, want) != want:
+                    want = 0
+            return want
         want = current
         if st == "ema_cross":
             a, b = f["fast"][i], f["slow"][i]
@@ -205,6 +219,9 @@ class Analyst:
         if flt == "volatility_band":
             a = f["atr"][i]
             return a is not None and g["vol_min"] <= a / c <= g["vol_max"]
+        if flt in ("session_ldn_ny", "session_ny"):
+            h = (f["t"][i] // 3_600_000) % 24 + 1   # hour when the candle closes, UTC
+            return 7 <= h < 20 if flt == "session_ldn_ny" else 12 <= h < 20
         return True
 
 

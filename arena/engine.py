@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from . import data
 from . import gold as gx
+from . import learning
 from .team import Analyst, Strategist, Trader, compute_features, mutate, random_genome
 
 BKK = timezone(timedelta(hours=7))
@@ -66,6 +67,7 @@ def new_arena(config=None, start_ms=None, genomes=None):
     st = {
         "config": cfg, "created": start, "clock": start, "week": 1,
         "week_start": start, "next_review": next_review_bkk(start),
+        "next_learn": learning.next_learning_time(start),
         "next_id": 1, "rng_calls": 0,
         "teams": [], "graveyard": [], "reviews": [], "events": [],
     }
@@ -97,6 +99,8 @@ def _add_team(st, genome, parent, born):
         "period_start_equity": float(cap), "equity": float(cap), "bust_below": st["config"]["bust_below_thb"],
         "lose_streak": 0, "trades": [], "n_trades": 0, "wins": 0, "weekly": [], "curve": [[born, float(cap)]],
     }
+    if parent is not None:   # a new team starts with the parent's rules and its latest lessons
+        team["journal"] = [dict(e, inherited_from=parent["id"]) for e in parent.get("journal", [])[-10:]]
     st["teams"].append(team)
     return team
 
@@ -227,6 +231,11 @@ def run_team_gold(team, candles, until_ms):
                 _close_gold(team, pos["tp"] if (pos["tp"] - k["o"]) * d > 0 else k["o"], close_t, "tp")
             elif gx.crosses_rollover(k["t"], step):
                 pos["swap"] += gx.GOLD["swap_usd_per_lot_night"] * pos["lots"] * gx.GOLD["usd_thb"]
+            trail = g["trader"].get("trail_atr", 0)
+            if team["position"] and trail and feats["atr"][i]:
+                new = k["c"] - d * trail * feats["atr"][i]   # trailing stop follows the price, never back
+                if (new - pos["stop"]) * d > 0:
+                    pos["stop"] = new
         if i >= WARMUP // 2:
             current = team["position"]["dir"] if team["position"] else 0
             want = Strategist.signal(g["strategist"], feats, i, current)
@@ -306,21 +315,36 @@ class CandleBook:
     def __init__(self, offline=False):
         self.offline, self.cache = offline, {}
 
+    def _load(self, symbol, tf, start, end):
+        if self.offline:
+            cs = data.synthetic_klines(symbol, tf, start, end)
+        else:
+            cs = data.fetch_klines(symbol, tf, start, end)
+        return gx.forex_hours(cs) if symbol == gx.GOLD["symbol"] else cs
+
     def get(self, symbol, tf, start_ms, end_ms):
+        """Candles covering [start_ms, end_ms]. Only the missing part is downloaded."""
         key = (symbol, tf)
         have = self.cache.get(key)
-        if have and have["start"] <= start_ms and have["end"] >= end_ms:
-            return have["candles"]
-        start = min(start_ms, have["start"]) if have else start_ms
-        end = max(end_ms, have["end"]) if have else end_ms
-        if self.offline:
-            candles = data.synthetic_klines(symbol, tf, start, end)
-        else:
-            candles = data.fetch_klines(symbol, tf, start, end)
-        if symbol == gx.GOLD["symbol"]:
-            candles = gx.forex_hours(candles)
-        self.cache[key] = {"start": start, "end": end, "candles": candles}
-        return candles
+        if have is None or self.offline:
+            if have and have["start"] <= start_ms and have["end"] >= end_ms:
+                return have["candles"]
+            s0 = min(start_ms, have["start"]) if have else start_ms
+            e0 = max(end_ms, have["end"]) if have else end_ms
+            self.cache[key] = {"start": s0, "end": e0, "candles": self._load(symbol, tf, s0, e0)}
+            return self.cache[key]["candles"]
+        cs = have["candles"]
+        if start_ms < have["start"]:
+            head = [c for c in self._load(symbol, tf, start_ms, have["start"]) if not cs or c["t"] < cs[0]["t"]]
+            cs = head + cs
+            have["start"] = start_ms
+        if end_ms > have["end"]:
+            frm = cs[-1]["t"] + 1 if cs else have["end"]
+            tail = [c for c in self._load(symbol, tf, frm, end_ms) if not cs or c["t"] > cs[-1]["t"]]
+            cs = cs + tail
+            have["end"] = end_ms
+        have["candles"] = cs
+        return cs
 
 
 def advance(st, until_ms, book):
@@ -394,9 +418,24 @@ def review(st, t):
     st["next_review"] = next_review_bkk(t)
 
 
-def run_until(st, target_ms, book):
-    """Advance the clock, holding every weekly review that falls on the way."""
-    while st["next_review"] <= target_ms:
-        advance(st, st["next_review"], book)
-        review(st, st["next_review"])
+def run_until(st, target_ms, book, learn=True):
+    """Advance the clock, holding every daily learning session and weekly review on the way."""
+    if "next_learn" not in st:
+        st["next_learn"] = learning.next_learning_time(st["clock"])
+    while True:
+        events = [(st["next_review"], "review")]
+        if learn:
+            events.append((st["next_learn"], "learn"))
+        t, kind = min(events)
+        if t > target_ms:
+            break
+        advance(st, t, book)
+        if kind == "review":
+            review(st, t)
+        else:
+            res = learning.daily_session(st, t, book.get, run_team)
+            changed = [f"{tid}: {what}" for tid, what in res if what]
+            _log(st, t, f"เรียนรู้ประจำวัน: {len(res)} ทีม ทดลอง {sum(1 for _ in res) * 4} ไอเดีย นำไปใช้ {len(changed)} ทีม"
+                 + (" · " + " · ".join(changed[:3]) if changed else ""))
+            st["next_learn"] = learning.next_learning_time(t)
     advance(st, target_ms, book)
