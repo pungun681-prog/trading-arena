@@ -4,7 +4,7 @@
   python run.py study                ให้ 10 ทีมไปเรียน (backtest) แล้วสอบกับข้อมูลที่ไม่เคยเห็น → docs/backtest.html
   python run.py init                 ตั้ง 10 ทีมจากผลการเรียน แล้วเริ่ม forward test จากตอนนี้
   python run.py tick                 อัปเดตทุกทีมถึงแท่งเทียนล่าสุด (สรุปผลรายสัปดาห์ให้อัตโนมัติ)
-  python run.py replay --weeks 8     จำลองการแข่งย้อนหลัง เพื่อดูว่ากติกาให้ผลแบบไหน
+  python run.py replay --months 6    จำลองการแข่งย้อนหลัง เพื่อดูว่ากติกาให้ผลแบบไหน
   python run.py report               พิมพ์สรุปในเทอร์มินัล
 
 เพิ่ม --offline เพื่อใช้ข้อมูลราคาจำลอง (ใช้ทดสอบโค้ดตอนไม่มีอินเทอร์เน็ต)
@@ -45,21 +45,21 @@ def write_dashboard(st, path=DOCS):
 
 def report(st):
     cap = st["config"]["capital_thb"]
-    print(f"สัปดาห์ที่ {st['week']} · อัปเดต {engine.fmt(st['clock'])} · สรุปครั้งถัดไป {engine.fmt(st['next_review'])}")
+    print(f"เดือนที่ {st['month']} · อัปเดต {engine.fmt(st['clock'])} · สรุปครั้งถัดไป {engine.fmt(st['next_review'])}")
     print(f"ทีมที่อยู่ {len(st['teams'])} · ถูกยุบ {len(st['graveyard'])}")
     for t in sorted(st["teams"], key=lambda t: -t["equity"]):
         g = t["genome"]
-        wk = t["equity"] / t["week_start_equity"] - 1
+        wk = t["equity"] / t["period_start_equity"] - 1
         print(f"  {t['id']:>4} gen{t['generation']} {g['symbol']:<8}{g['timeframe']:<3} {g['strategist']['strategy']:<20}"
-              f"{g['analyst']['filter']:<16} {t['equity']:>10,.0f} ฿  week {wk:+7.2%}  total {t['equity']/cap-1:+7.2%}  trades {t['n_trades']}")
+              f"{g['analyst']['filter']:<16} {t['equity']:>10,.0f} ฿  month {wk:+7.2%}  total {t['equity']/cap-1:+7.2%}  trades {t['n_trades']}")
     for r in st["reviews"][-5:]:
-        print(f"  [สัปดาห์ {r['week']}] ยุบ {r['disbanded'] or '-'}  ตั้งใหม่ {r['spawned'] or '-'}  เหลือ {r['alive_after']}")
+        print(f"  [เดือน {r['month']}] เจ๊ง {r['bust'] or '-'}  ยุบ {r['disbanded'] or '-'}  ตั้งใหม่ {r['spawned'] or '-'}  เหลือ {r['alive_after']}")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["study", "init", "tick", "replay", "report"])
-    ap.add_argument("--weeks", type=int, default=8)
+    ap.add_argument("--months", type=int, default=6)
     ap.add_argument("--trials", type=int, default=150, help="จำนวนแบบที่แต่ละทีมลองตอนเรียน")
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--force", action="store_true", help="init ทับสนามเดิม")
@@ -97,8 +97,13 @@ def main():
         report(st)
 
     elif a.cmd == "replay":
-        end = engine.next_monday_bkk(engine.now_ms()) - engine.WEEK_MS  # last Monday 00:00
-        start = end - a.weeks * engine.WEEK_MS
+        from datetime import datetime
+        d = datetime.fromtimestamp(engine.now_ms() / 1000, engine.BKK)
+        y, m = d.year, d.month - a.months
+        while m < 1:
+            y, m = y - 1, m + 12
+        start = int(datetime(y, m, 1, tzinfo=engine.BKK).timestamp() * 1000)
+        end = int(datetime(d.year, d.month, 1, tzinfo=engine.BKK).timestamp() * 1000)
         st = engine.new_arena(load_config(), start_ms=start, genomes=study_genomes())
         st["simulated"] = True
         engine.run_until(st, end, book)

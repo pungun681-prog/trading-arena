@@ -3,6 +3,7 @@ import html
 import json
 
 from .engine import fmt
+from .playbooks import PLAYBOOKS
 
 STRAT_TH = {
     "ema_cross": "EMA ตัดกัน", "rsi_reversion": "RSI กลับตัว", "bollinger_reversion": "Bollinger กลับตัว",
@@ -19,15 +20,15 @@ def team_row(t, cap):
     return {
         "id": t["id"], "parent": t["parent"], "gen": t["generation"], "born": fmt(t["born"]),
         "symbol": g["symbol"].replace("USDT", ""), "tf": g["timeframe"],
-        "strategist": STRAT_TH[g["strategist"]["strategy"]] + (" (ชอร์ตได้)" if g["strategist"]["allow_short"] else ""),
+        "strategist": (PLAYBOOKS[g["strategist"]["strategy"]]["name"] if g["strategist"]["strategy"] in PLAYBOOKS else STRAT_TH[g["strategist"]["strategy"]]) + (" (ชอร์ตได้)" if g["strategist"]["allow_short"] else ""),
         "params": g["strategist"]["params"],
         "analyst": FILTER_TH[g["analyst"]["filter"]],
         "trader": f"ไม้ละ {g['trader']['size']:.0%} · SL {g['trader']['stop_atr']:.1f} ATR · TP {g['trader']['tp_atr']:.1f} ATR",
         "equity": round(t["equity"], 2), "total": round(t["equity"] / cap - 1, 4),
-        "week": round(t["equity"] / t["week_start_equity"] - 1, 4) if "died" not in t else None,
+        "week": round(t["equity"] / t["period_start_equity"] - 1, 4) if "died" not in t else None,
         "trades": t["n_trades"], "winrate": round(t["wins"] / t["n_trades"], 3) if t["n_trades"] else None,
         "open": ({"dir": t["position"]["dir"], "entry": t["position"]["entry"]} if t.get("position") else None),
-        "died_week": t.get("died_week"), "weekly": t["weekly"],
+        "died_week": t.get("died_month"), "cause": t.get("cause"), "weekly": t["monthly"],
         "last_trades": t["trades"][-5:],
     }
 
@@ -35,11 +36,11 @@ def team_row(t, cap):
 def build(st, title="สนามแข่งทีมเทรดอัตโนมัติ"):
     cap = st["config"]["capital_thb"]
     payload = {
-        "title": title, "updated": fmt(st["clock"]), "week": st["week"], "next_review": fmt(st["next_review"]),
+        "title": title, "updated": fmt(st["clock"]), "week": st["month"], "next_review": fmt(st["next_review"]),
         "config": st["config"],
         "alive": [team_row(t, cap) for t in st["teams"]],
         "dead": [team_row(t, cap) for t in st["graveyard"]],
-        "reviews": [{"week": r["week"], "t": fmt(r["t"]), "rows": r["rows"], "disbanded": r["disbanded"],
+        "reviews": [{"week": r["month"], "bust": r.get("bust", []), "t": fmt(r["t"]), "rows": r["rows"], "disbanded": r["disbanded"],
                      "spawned": r["spawned"], "refill": r.get("refill", []), "alive_after": r["alive_after"]}
                     for r in st["reviews"]],
         "events": [{"t": fmt(e["t"]), "msg": e["msg"]} for e in st["events"][-40:]][::-1],
@@ -84,8 +85,8 @@ svg text{fill:var(--text-secondary);font-size:11px}
 <div id="banner"></div>
 <div class="tiles" id="tiles"></div>
 
-<h2>ผลตอบแทนรายสัปดาห์ของแต่ละทีม</h2>
-<div class="card"><div class="weeksel">สัปดาห์: <select id="wk"></select> <span class="sub" id="wkinfo"></span></div><div id="chart"></div></div>
+<h2>ผลตอบแทนรายเดือนของแต่ละทีม</h2>
+<div class="card"><div class="weeksel">เดือน: <select id="wk"></select> <span class="sub" id="wkinfo"></span></div><div id="chart"></div></div>
 
 <h2>ทีมที่ยังอยู่ (เรียงตามผลตอบแทนรวม)</h2>
 <div class="card"><table id="alive"></table></div>
@@ -93,7 +94,7 @@ svg text{fill:var(--text-secondary);font-size:11px}
 <h2>บันทึกเหตุการณ์</h2>
 <div class="card"><table id="events"></table></div>
 
-<h2>ทีมที่ถูกยุบ</h2>
+<h2>ทีมที่เจ๊ง / ถูกยุบ</h2>
 <div class="card"><table id="dead"></table></div>
 
 <h2>กติกา</h2>
@@ -109,7 +110,7 @@ const cls = v => v == null ? "" : v > 0 ? "up" : v < 0 ? "down" : "";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 $("title").textContent = D.title;
-$("sub").textContent = `อัปเดต ${D.updated} (เวลาไทย) · สัปดาห์ที่ ${D.week} · สรุปผลครั้งถัดไป ${D.next_review}`;
+$("sub").textContent = `อัปเดต ${D.updated} (เวลาไทย) · เดือนที่ ${D.week} · สรุปผลครั้งถัดไป ${D.next_review}`;
 if (D.simulated) $("banner").innerHTML = `<div class="banner">⚠️ ข้อมูลชุดนี้เป็น<b>การจำลองย้อนหลัง</b> (replay) ไม่ใช่ forward test จริง</div>`;
 
 const alive = [...D.alive].sort((a, b) => b.total - a.total);
@@ -129,16 +130,16 @@ function roles(t) {
 }
 const pos = t => t.open ? `<span class="chip">${t.open.dir > 0 ? "Long" : "Short"} @ ${t.open.entry.toPrecision(6)}</span>` : `<span class="sub">ไม่มีสถานะ</span>`;
 
-$("alive").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมาชิก 3 ฝ่าย</th><th>สถานะ</th><th class="n">เงิน</th><th class="n">สัปดาห์นี้</th><th class="n">รวม</th><th class="n">ไม้ / ชนะ</th></tr>` +
+$("alive").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมาชิก 3 ฝ่าย</th><th>สถานะ</th><th class="n">เงิน</th><th class="n">เดือนนี้</th><th class="n">รวม</th><th class="n">ไม้ / ชนะ</th></tr>` +
   alive.map(t => `<tr><td><b>${t.id}</b><div class="sub">รุ่น ${t.gen}${t.parent ? " · ลูกของ " + t.parent : ""}</div></td>
   <td>${t.symbol}<div class="sub">${t.tf}</div></td><td>${roles(t)}</td><td>${pos(t)}</td>
   <td class="n">${thb(t.equity)}</td><td class="n ${cls(t.week)}">${pct(t.week)}</td><td class="n ${cls(t.total)}">${pct(t.total)}</td>
   <td class="n">${t.trades} / ${t.winrate == null ? "–" : (t.winrate * 100).toFixed(0) + "%"}</td></tr>`).join("") ||
   `<tr><td colspan="8" class="sub">ไม่มีทีมเหลือแล้ว</td></tr>`;
 
-$("dead").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมาชิก 3 ฝ่าย</th><th class="n">ยุบสัปดาห์ที่</th><th class="n">เงินตอนยุบ</th><th class="n">รวม</th></tr>` +
+$("dead").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th>สมาชิก 3 ฝ่าย</th><th class="n">ออกเดือนที่</th><th class="n">เงินตอนยุบ</th><th class="n">รวม</th></tr>` +
   [...D.dead].reverse().map(t => `<tr><td><b>${t.id}</b><div class="sub">รุ่น ${t.gen}${t.parent ? " · ลูกของ " + t.parent : ""}</div></td>
-  <td>${t.symbol} ${t.tf}</td><td>${roles(t)}</td><td class="n">${t.died_week}</td><td class="n">${thb(t.equity)}</td><td class="n ${cls(t.total)}">${pct(t.total)}</td></tr>`).join("") ||
+  <td>${t.symbol} ${t.tf}</td><td>${roles(t)}</td><td class="n">${t.died_week} <span class="sub">${t.cause === "bust" ? "เจ๊ง" : "ยุบ"}</span></td><td class="n">${thb(t.equity)}</td><td class="n ${cls(t.total)}">${pct(t.total)}</td></tr>`).join("") ||
   `<tr><td colspan="6" class="sub">ยังไม่มีทีมถูกยุบ</td></tr>`;
 
 $("events").innerHTML = D.events.map(e => `<tr><td class="sub" style="white-space:nowrap">${e.t}</td><td>${esc(e.msg)}</td></tr>`).join("");
@@ -146,9 +147,10 @@ $("events").innerHTML = D.events.map(e => `<tr><td class="sub" style="white-spac
 const c = D.config;
 $("rules").innerHTML = [
   `เริ่ม ${c.initial_teams} ทีม ทีมละ 3 ฝ่าย (กลยุทธ์ · วิเคราะห์ข้อมูล · เทรด) ได้ทุนทีมละ ${c.capital_thb.toLocaleString()} บาท`,
-  `สรุปผลทุกวันจันทร์ 00:00 น. (เวลาไทย)`,
-  `ผลตอบแทนสัปดาห์ต่ำกว่า ${pct(c.disband_if_week_return_below)} → ยุบทีม`,
-  ...c.spawn_rules.map(r => `ผลตอบแทนสัปดาห์ ≥ ${pct(r.min_return)} → ตั้งทีมใหม่ ${r.new_teams} ทีม (ทีมลูกได้สูตรของทีมแม่ที่ปรับเล็กน้อย และได้ทุนใหม่ ${c.capital_thb.toLocaleString()} บาท)`),
+  `เงินของทีมเหลือต่ำกว่า ${c.bust_below_thb.toLocaleString()} บาทเมื่อไหร่ = เจ๊ง ออกจากการแข่งทันที`,
+  `สรุปผลทุกวันที่ 1 ของเดือน 00:00 น. (เวลาไทย)`,
+  ...(c.disband_after_losing_months ? [`ขาดทุนติดต่อกัน ${c.disband_after_losing_months} เดือน → ยุบทีม`] : []),
+  ...c.spawn_rules.map(r => `ผลตอบแทนเดือน ≥ ${pct(r.min_return)} → ตั้งทีมใหม่ ${r.new_teams} ทีม (ทีมลูกได้สูตรของทีมแม่ที่ปรับเล็กน้อย และได้ทุนใหม่ ${c.capital_thb.toLocaleString()} บาท)`),
   c.min_teams ? `ถ้าเหลือน้อยกว่า ${c.min_teams} ทีม จะตั้งทีมสุ่มใหม่เติมให้ครบ` : `ไม่มีการเติมทีมอัตโนมัติ (ยุบหมดคือจบ)`,
   `ค่าธรรมเนียม 0.1% ต่อฝั่ง + slippage 0.05% · ไม่ใช้เลเวอเรจ · เป็นการเทรดกระดาษ (paper trade) ไม่มีเงินจริง`,
 ].map(x => `<li>${x}</li>`).join("");
@@ -158,13 +160,13 @@ const tip = $("tip");
 function showTip(e, h) { tip.innerHTML = h; tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 12, innerWidth - 220) + "px"; tip.style.top = (e.clientY + 12) + "px"; }
 function hideTip() { tip.style.display = "none"; }
 const wk = $("wk");
-wk.innerHTML = D.reviews.map((r, i) => `<option value="${i}">สัปดาห์ ${r.week} (${r.t})</option>`).reverse().join("") + `<option value="live">สัปดาห์นี้ (ยังไม่จบ)</option>`;
+wk.innerHTML = D.reviews.map((r, i) => `<option value="${i}">เดือนที่ ${r.week} (${r.t})</option>`).reverse().join("") + `<option value="live">เดือนนี้ (ยังไม่จบ)</option>`;
 function draw() {
   let rows, info = "";
   if (wk.value === "live") rows = D.alive.map(t => ({id: t.id, return: t.week, equity: t.equity}));
   else {
     const r = D.reviews[+wk.value]; rows = r.rows;
-    info = `ยุบ: ${r.disbanded.join(", ") || "–"} · ตั้งใหม่: ${r.spawned.join(", ") || "–"}`;
+    info = `เจ๊ง: ${r.bust.join(", ") || "–"} · ยุบ: ${r.disbanded.join(", ") || "–"} · ตั้งใหม่: ${r.spawned.join(", ") || "–"}`;
   }
   $("wkinfo").textContent = info;
   rows = [...rows].sort((a, b) => b.return - a.return);
@@ -173,7 +175,7 @@ function draw() {
   const mx = Math.max(0.01, ...rows.map(r => Math.abs(r.return)));
   const x = v => padL + (W - padL - padR) / 2 + v / mx * (W - padL - padR) / 2;
   const x0 = x(0);
-  let s = `<svg width="${W}" height="${H}" role="img" aria-label="ผลตอบแทนรายสัปดาห์">`;
+  let s = `<svg width="${W}" height="${H}" role="img" aria-label="ผลตอบแทนรายเดือน">`;
   [-1, -0.5, 0.5, 1].forEach(f => s += `<line x1="${x(f*mx)}" x2="${x(f*mx)}" y1="0" y2="${H-20}" stroke="var(--grid)"/><text x="${x(f*mx)}" y="${H-6}" text-anchor="middle">${pct(f*mx)}</text>`);
   rows.forEach((r, i) => {
     const y = i * rowH + 3, w = Math.abs(x(r.return) - x0), bx = Math.min(x0, x(r.return));

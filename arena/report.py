@@ -41,7 +41,7 @@ def build(study, title="ผล backtest 10 ทีม"):
 TEMPLATE = r"""<!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__TITLE__</title>
-<meta name="claude:search" content="รายงานผลทดสอบย้อนหลัง (backtest) ของ 10 ทีมเทรดอัตโนมัติ แต่ละทีมมีสไตล์การเทรดของตัวเอง เรียนรู้จากข้อมูลช่วงแรกแล้วสอบกับข้อมูลที่ไม่เคยเห็น แสดงกำไร ขาดทุนสูงสุด อัตราชนะ และผลรายสัปดาห์เทียบกับกติกายุบทีม เป็นหน้ารายงานแบบบทความพร้อมกราฟแท่งและตาราง">
+<meta name="claude:search" content="รายงานผลทดสอบย้อนหลัง (backtest) ของ 10 ทีมเทรดอัตโนมัติ แต่ละทีมมีสไตล์การเทรดของตัวเอง เรียนรู้จากข้อมูลช่วงแรกแล้วสอบกับข้อมูลที่ไม่เคยเห็น แสดงกำไร ขาดทุนสูงสุด อัตราชนะ ผลรายเดือนตลอด 2 ปี และกราฟเงินของแต่ละทีมเทียบกับเส้นเจ๊ง เป็นหน้ารายงานแบบบทความพร้อมกราฟแท่งและตาราง">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600&family=Noto+Serif+Thai:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -84,7 +84,11 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .role{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px;font-size:14px;padding:3px 0}
 .role span:first-child{color:var(--mute)}
 .weeks{display:flex;gap:2px;margin-top:10px;flex-wrap:wrap}
-.weeks i{width:16px;height:16px;border-radius:2px;display:block}
+.weeks i{width:18px;height:18px;border-radius:2px;display:block}
+.weeks i.mark{outline:2px solid var(--ink);outline-offset:-2px}
+.multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:18px 24px;margin-top:14px}
+.sm h4{margin:0;font-size:14px;font-weight:600}.sm .sub{color:var(--mute);font-size:13px}
+.sm svg{display:block;width:100%;height:110px;margin-top:4px}
 .stats{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin-top:10px}
 .stats b{font-variant-numeric:tabular-nums}
 .callout{background:var(--band);padding:22px 24px;margin-top:20px;max-width:900px}
@@ -98,13 +102,17 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <p class="note" id="period"></p>
 <div class="figs" id="figs"></div>
 
-<h2>ผลสอบจริง: ช่วงที่ทีมไม่เคยเห็นข้อมูลมาก่อน</h2>
+<h2>ผลสอบ 2 ปี: ช่วงที่ทีมไม่เคยเห็นข้อมูลมาก่อน</h2>
 <p class="note">แท่งสีคือกำไรหรือขาดทุนของทีม แท่งเทาบางด้านล่างคือผลถ้าแค่ซื้อเหรียญเดียวกันแล้วถือไว้เฉยๆ (buy &amp; hold) เพื่อเทียบว่าทีมทำได้ดีกว่าการไม่ทำอะไรหรือไม่</p>
 <div class="bars" id="bars"></div>
 <div class="legend"><span><i style="background:var(--pos)"></i>ทีมได้กำไร</span><span><i style="background:var(--neg)"></i>ทีมขาดทุน</span><span><i style="background:var(--mute);opacity:.45"></i>ซื้อแล้วถือ</span></div>
 
-<h2>ถ้าใช้กติกาเดิม: ขาดทุนสัปดาห์เดียวก็ยุบ</h2>
-<p class="note">ช่องละ 1 สัปดาห์ในช่วงสอบ สีน้ำเงินคือสัปดาห์ที่ได้กำไร สีแดงคือขาดทุน สีเทาคือไม่มีสถานะหรือเท่าทุน เข้มมากคือขยับมาก</p>
+<h2>เงินของแต่ละทีมตลอด 2 ปี</h2>
+<p class="note">เส้นประเทาคือทุนเริ่มต้น 10,000 บาท เส้นประแดงคือเส้นเจ๊ง 1,000 บาท ทุกกราฟใช้สเกลเดียวกัน</p>
+<div class="multi" id="multi"></div>
+
+<h2>ผลรายเดือน</h2>
+<p class="note">ช่องละ 1 เดือนในช่วงสอบ สีน้ำเงินคือเดือนที่ได้กำไร สีแดงคือขาดทุน สีเทาคือเท่าทุน เข้มมากคือขยับมาก ขอบดำคือเดือนที่ขาดทุนติดกันครบ 2 เดือนเป็นครั้งแรก</p>
 <div class="scroll"><table id="wk"></table></div>
 <div class="callout" id="verdict"></div>
 
@@ -119,7 +127,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <div class="callout"><ul>
 <li>ตัวเลขช่วง <b>เรียน</b> ดูดีเกินจริงเสมอ เพราะทีมเลือกสูตรที่บังเอิญเข้ากับข้อมูลชุดนั้นที่สุด ให้ดูช่วง <b>สอบ</b> เป็นหลัก</li>
 <li>คิดค่าธรรมเนียม 0.1% ต่อฝั่ง และ slippage 0.05% แล้ว ไม่ใช้เลเวอเรจ ราคาจาก Binance ทุกแท่งเทียน</li>
-<li>ช่วงสอบยาวประมาณ 4 เดือน ยังสั้นเกินกว่าจะสรุปว่าสูตรไหนดีจริงในระยะยาว</li>
+<li>ช่วงสอบ 2 ปีผ่านทั้งขาขึ้นและขาลง จึงน่าเชื่อกว่าการทดสอบสั้นๆ แต่ยังเป็นแค่ 1 เส้นทางของตลาด</li>
 <li>ผลในอดีตไม่รับประกันอนาคต นี่คือการเทรดกระดาษ ยังไม่ใช่คำแนะนำให้ลงเงินจริง</li>
 </ul></div>
 <div id="tip"></div>
@@ -136,20 +144,21 @@ const byTest = [...R].sort((a, b) => b.test.return - a.test.return);
 const winners = R.filter(r => r.test.return > 0);
 const beatBH = R.filter(r => r.test.return > r.test.buy_hold);
 const best = byTest[0];
-const surv = R.map(r => r.test.survive_weeks);
-const w50 = R.reduce((s, r) => s + r.test.weeks_50, 0);
-const nWeeks = R[0].test.weeks;
+const bust = R.filter(r => r.test.bust);
+const nM = R[0].test.months;
+const two = R.filter(r => r.test.two_losing_at != null);
+const m50 = R.reduce((s, r) => s + r.test.months_50, 0);
+const avgTrain = R.reduce((s, r) => s + r.train.return, 0) / 10, avgTest = R.reduce((s, r) => s + r.test.return, 0) / 10;
 
-$("h").textContent = `${winners.length} ใน 10 ทีมทำกำไรได้ในช่วงสอบ แต่กติกา "ขาดทุนสัปดาห์เดียวยุบ" จะยุบเกือบทุกทีมภายในไม่กี่สัปดาห์`;
-$("lede").textContent = `แต่ละทีมเรียนรู้จากข้อมูลจริง ${D.trials} แบบเพื่อหาสูตรที่ดีที่สุดของตัวเอง แล้วนำสูตรนั้นไปสอบกับ ${nWeeks} สัปดาห์ถัดมาที่ไม่เคยเห็น ทีมที่ดีที่สุดคือ "${best.name}" ได้ ${pct(best.test.return)} ส่วนสัปดาห์ที่ได้กำไรถึง +50% ตามเงื่อนไขตั้งทีมใหม่ เกิดขึ้น ${w50} ครั้งจากทั้งหมด ${nWeeks * 10} ทีม-สัปดาห์`;
-$("period").textContent = `ช่วงเรียน ${D.train[0]} ถึง ${D.train[1]} · ช่วงสอบ ${D.test[0]} ถึง ${D.test[1]} · ทุนทีมละ 10,000 บาท`;
+$("h").textContent = `ช่วงเรียนทุกทีมดูเก่ง แต่พอสอบจริง 2 ปี มีแค่ ${winners.length} ทีมที่ยังมีกำไร และ${bust.length ? ` ${bust.length} ทีมเจ๊ง` : "ไม่มีทีมไหนเจ๊ง"}`;
+$("lede").textContent = `แต่ละทีมเรียนจากข้อมูลปี ${D.train[0].slice(0, 4)} โดยลอง ${D.trials} แบบ แล้วเก็บแบบที่ดีที่สุดไว้ ช่วงเรียนได้กำไรเฉลี่ย ${pct(avgTrain)} แต่เมื่อนำสูตรเดิมไปเทรดต่อ ${nM} เดือนที่ไม่เคยเห็น ผลเฉลี่ยเหลือ ${pct(avgTest)} ทีมที่ดีที่สุดคือ "${best.name}" ได้ ${pct(best.test.return)} ขณะที่การซื้อเหรียญเดียวกันแล้วถือไว้ขาดทุน ${pct(best.test.buy_hold)}`;
+$("period").textContent = `ช่วงเรียน ${D.train[0]} ถึง ${D.train[1]} · ช่วงสอบ ${D.test[0]} ถึง ${D.test[1]} · ทุนทีมละ 10,000 บาท · เงินเหลือต่ำกว่า 1,000 บาทถือว่าเจ๊ง`;
 
-const med = a => { const s = [...a].sort((x, y) => x - y); return (s[4] + s[5]) / 2; };
 $("figs").innerHTML = [
-  [`${winners.length}/10`, "ทีมที่กำไรในช่วงสอบ", "acc"],
-  [`${beatBH.length}/10`, "ทีมที่ชนะการซื้อแล้วถือ", ""],
-  [pct(best.test.return), `ดีที่สุด: ${esc(best.name)}`, ""],
-  [`${med(surv)}`, "สัปดาห์ที่รอดได้ก่อนโดนยุบ (ค่ากลาง)", ""],
+  [`${winners.length}/10`, "ทีมที่ยังกำไรหลัง 2 ปี", "acc"],
+  [`${bust.length}/10`, "ทีมที่เจ๊ง (เงินต่ำกว่า 1,000)", ""],
+  [`${pct(avgTrain, 0)} → ${pct(avgTest, 0)}`, "กำไรเฉลี่ย: ช่วงเรียน → ช่วงสอบ", ""],
+  [`${two.length}/10`, "ทีมที่เคยขาดทุน 2 เดือนติดกัน", ""],
 ].map(([v, k, c]) => `<div class="fig"><b class="${c}">${v}</b><span>${k}</span></div>`).join("");
 
 // bars
@@ -161,21 +170,40 @@ $("bars").innerHTML = byTest.map(r => `<div class="br"><div class="lab">${esc(r.
   <div class="bh" style="${seg(r.test.buy_hold)}"></div></div>
   <div class="v ${cls(r.test.return)}">${pct(r.test.return)}</div></div>`).join("");
 
-// weekly strips
+// equity small multiples
+const yMax = Math.max(10000, ...R.flatMap(r => r.test.curve.map(p => p[1]))) * 1.05;
+const t0 = R[0].test.curve[0][0], t1 = R[0].test.curve.at(-1)[0];
+$("multi").innerHTML = byTest.map((r, i) => `<div class="sm"><h4>${esc(r.name)}</h4><div class="sub">${esc(r.coin)} ${esc(r.tf)} · จบที่ ${Math.round(r.test.equity).toLocaleString()} บาท · ต่ำสุด ${Math.round(r.test.low).toLocaleString()}</div><svg data-i="${i}"></svg></div>`).join("");
+function drawSm() {
+  document.querySelectorAll(".sm svg").forEach(svg => {
+    const r = byTest[+svg.dataset.i], W = svg.clientWidth || 220, H = 110;
+    const x = t => (t - t0) / (t1 - t0) * W, y = v => H - 4 - v / yMax * (H - 8);
+    const d = r.test.curve.map((p, j) => (j ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[1]).toFixed(1)).join("");
+    const col = r.test.return >= 0 ? "var(--pos)" : "var(--neg)";
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.innerHTML = `<line x1="0" x2="${W}" y1="${y(10000)}" y2="${y(10000)}" stroke="var(--mute)" stroke-dasharray="3 3"/>
+      <line x1="0" x2="${W}" y1="${y(1000)}" y2="${y(1000)}" stroke="var(--neg)" stroke-dasharray="3 3" opacity=".6"/>
+      <path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+  });
+}
+const ro = new ResizeObserver(drawSm); ro.observe($("multi"));
+
+// monthly strips
 const cell = w => {
   if (Math.abs(w) < 1e-4) return "var(--zero)";
-  const a = Math.min(1, 0.3 + Math.abs(w) / 0.08 * 0.7);
+  const a = Math.min(1, 0.3 + Math.abs(w) / 0.15 * 0.7);
   return `color-mix(in srgb, var(${w > 0 ? "--pos" : "--neg"}) ${Math.round(a * 100)}%, var(--zero))`;
 };
-$("wk").innerHTML = `<tr><th>ทีม</th><th>${nWeeks} สัปดาห์ในช่วงสอบ</th><th class="n">สัปดาห์ขาดทุน</th><th class="n">รอดก่อนยุบ</th><th class="n">สัปดาห์ดีสุด</th></tr>` +
-  byTest.map(r => `<tr><td>${esc(r.name)}</td><td><div class="weeks">${r.test.weekly.map((w, i) => `<i data-tip="สัปดาห์ ${i + 1}: ${pct(w, 2)}" style="background:${cell(w)}"></i>`).join("")}</div></td>
-  <td class="n">${r.test.neg_weeks}/${r.test.weeks}</td><td class="n">${r.test.survive_weeks} สัปดาห์</td><td class="n ${cls(r.test.best_week)}">${pct(r.test.best_week)}</td></tr>`).join("");
+$("wk").innerHTML = `<tr><th>ทีม</th><th>${nM} เดือนในช่วงสอบ</th><th class="n">เดือนขาดทุน</th><th class="n">ขาดทุนติดกันนานสุด</th><th class="n">เดือนดีสุด</th><th class="n">เดือนแย่สุด</th></tr>` +
+  byTest.map(r => `<tr><td>${esc(r.name)}</td><td><div class="weeks">${r.test.monthly.map((w, i) => `<i class="${i === r.test.two_losing_at ? "mark" : ""}" data-tip="${r.test.labels[i]}: ${pct(w, 1)}" style="background:${cell(w)}"></i>`).join("")}</div></td>
+  <td class="n">${r.test.neg_months}/${r.test.months}</td><td class="n">${r.test.worst_streak} เดือน</td><td class="n ${cls(r.test.best_month)}">${pct(r.test.best_month)}</td><td class="n ${cls(r.test.worst_month)}">${pct(r.test.worst_month)}</td></tr>`).join("");
 
-const bestWeek = Math.max(...R.map(r => r.test.best_week));
+const bestM = Math.max(...R.map(r => r.test.best_month));
 $("verdict").innerHTML = `<b>สิ่งที่ข้อมูลบอก</b><ul>
-<li>ทุกทีมมีสัปดาห์ขาดทุน ค่าเฉลี่ย ${(R.reduce((s, r) => s + r.test.neg_weeks, 0) / 10).toFixed(1)} จาก ${nWeeks} สัปดาห์ แม้แต่ทีมที่จบด้วยกำไร ถ้ายุบทันทีที่ขาดทุน ทีมดีจะถูกยุบพร้อมทีมแย่</li>
-<li>สัปดาห์ที่ดีที่สุดของทุกทีมรวมกันอยู่ที่ ${pct(bestWeek)} ห่างจากเกณฑ์ +50% มาก โดยไม่ใช้เลเวอเรจ เงื่อนไขตั้งทีมใหม่แทบจะไม่มีทางเกิด</li>
-<li>ข้อเสนอ: วัดผลแบบสะสม 4 สัปดาห์ ยุบเมื่อขาดทุนเกิน −5% และตั้งทีมใหม่เมื่อได้ +5% ขึ้นไป (+10% ตั้ง 2 ทีม) ตัวเลขทั้งหมดแก้ได้ในไฟล์ config.json</li></ul>`;
+<li><b>เรียนเก่ง แต่สอบตก:</b> สูตรที่เลือกจากปีเดียวเข้ากับปีนั้นพอดี (overfitting) พอตลาดเปลี่ยน กำไรก็หายไป</li>
+<li><b>กติกาเจ๊ง:</b> ไม่มีเลเวอเรจ ทำให้ไม่มีทีมไหนเงินต่ำกว่า 1,000 บาท ${bust.length ? "" : "ใน 2 ปี "}ทีมที่แย่ที่สุดเหลือต่ำสุด ${Math.round(Math.min(...R.map(r => r.test.low))).toLocaleString()} บาท ถ้าอยากให้กติกานี้คัดทีมได้จริง ควรตั้งเส้นเจ๊งที่ 5,000 บาท (ขาดทุนครึ่งหนึ่ง)</li>
+<li><b>ถ้าใช้กติกาขาดทุน 2 เดือนติด:</b> ${two.length} ใน 10 ทีมจะโดนยุบ ${two.filter(r => r.test.two_losing_at <= 3).length} ทีมในนั้นโดนภายใน 4 เดือนแรก</li>
+<li><b>ตั้งทีมใหม่:</b> เดือนที่ได้ +50% เกิดขึ้น ${m50} ครั้ง จาก ${nM * 10} ทีม-เดือน (เดือนที่ดีที่สุด ${pct(bestM)})</li></ul>`;
 
 // team cards
 $("teams").innerHTML = R.map((r, i) => `<div class="card"><h3>ทีม ${i + 1} · ${esc(r.name)}</h3><p class="idea">${esc(r.idea)}</p>
@@ -185,10 +213,10 @@ $("teams").innerHTML = R.map((r, i) => `<div class="card"><h3>ทีม ${i + 1}
   <div class="stats"><span>เรียน <b class="${cls(r.train.return)}">${pct(r.train.return)}</b></span><span>สอบ <b class="${cls(r.test.return)}">${pct(r.test.return)}</b></span>
   <span>ขาดทุนสูงสุด <b>${pct(-r.test.max_dd)}</b></span><span>ชนะ <b>${(r.test.winrate * 100).toFixed(0)}%</b> จาก ${r.test.trades} ไม้</span></div></div>`).join("");
 
-$("full").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th class="n">เรียน</th><th class="n">สอบ</th><th class="n">ซื้อแล้วถือ</th><th class="n">ขาดทุนสูงสุด</th><th class="n">ไม้</th><th class="n">อัตราชนะ</th><th class="n">Profit factor</th><th class="n">สัปดาห์แย่สุด</th></tr>` +
+$("full").innerHTML = `<tr><th>ทีม</th><th>ตลาด</th><th class="n">เรียน</th><th class="n">สอบ</th><th class="n">ซื้อแล้วถือ</th><th class="n">ขาดทุนสูงสุด</th><th class="n">ไม้</th><th class="n">อัตราชนะ</th><th class="n">Profit factor</th><th class="n">เงินต่ำสุด</th></tr>` +
   byTest.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.coin)} ${esc(r.tf)}</td><td class="n ${cls(r.train.return)}">${pct(r.train.return)}</td><td class="n ${cls(r.test.return)}">${pct(r.test.return)}</td>
   <td class="n ${cls(r.test.buy_hold)}">${pct(r.test.buy_hold)}</td><td class="n">${pct(-r.test.max_dd)}</td><td class="n">${r.test.trades}</td><td class="n">${(r.test.winrate * 100).toFixed(0)}%</td>
-  <td class="n">${r.test.profit_factor > 20 ? "> 20" : r.test.profit_factor.toFixed(2)}</td><td class="n ${cls(r.test.worst_week)}">${pct(r.test.worst_week)}</td></tr>`).join("");
+  <td class="n">${r.test.profit_factor > 20 ? "> 20" : r.test.profit_factor.toFixed(2)}</td><td class="n">${Math.round(r.test.low).toLocaleString()}</td></tr>`).join("");
 
 const tip = $("tip");
 document.addEventListener("mousemove", e => {

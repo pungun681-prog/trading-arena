@@ -13,7 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 
 from . import data
-from .engine import BKK, WARMUP, WEEK_MS, next_monday_bkk, run_team
+from .engine import BKK, WARMUP, next_month_bkk, run_team
 from .playbooks import PLAYBOOKS
 from .team import SYMBOLS, TIMEFRAMES, random_genome
 
@@ -39,7 +39,7 @@ def candles(symbol, tf, start, end):
 def backtest(genome, start, end, span):
     """Run one version from `start` to `end`. `span` = (first, last) of the cached candle file."""
     cs = candles(genome["symbol"], genome["timeframe"], *span)
-    team = {"born": start, "genome": genome, "cash": 10_000.0, "position": None, "last_t": None,
+    team = {"born": start, "genome": genome, "cash": 10_000.0, "position": None, "last_t": None, "bust_below": 1_000,
             "equity": 10_000.0, "trades": [], "n_trades": 0, "wins": 0, "curve": [[start, 10_000.0]]}
     pnls = []
     team["_pnls"] = pnls
@@ -47,42 +47,63 @@ def backtest(genome, start, end, span):
     return metrics(team, pnls, start, end, cs)
 
 
+def _month_starts(start, end):
+    out, t = [], start
+    while t < end:
+        out.append(t)
+        t = next_month_bkk(t)
+    return out + [end]
+
+
 def metrics(team, pnls, start, end, cs):
     curve = team["curve"] + [[end, team["equity"]]]
     peak, mdd = curve[0][1], 0.0
+    low = min(eq for _, eq in curve)
     for _, eq in curve:
         peak = max(peak, eq)
         mdd = max(mdd, 1 - eq / peak)
-    # weekly returns on Monday 00:00 Bangkok boundaries
-    weeks, b, j, prev = [], next_monday_bkk(start), 0, 10_000.0
-    while b <= end:
+    # monthly returns on the 1st of each month (Bangkok time)
+    bounds = _month_starts(start, end)
+    months, labels, j, prev = [], [], 0, 10_000.0
+    for b in bounds[1:]:
         while j + 1 < len(curve) and curve[j + 1][0] <= b:
             j += 1
-        weeks.append(curve[j][1] / prev - 1)
+        months.append(curve[j][1] / prev - 1 if prev else 0.0)
         prev = curve[j][1]
-        b += WEEK_MS
-    survive = next((i for i, w in enumerate(weeks) if w < 0), len(weeks))
+    labels = [datetime.fromtimestamp(b / 1000, BKK).strftime("%Y-%m") for b in bounds[:-1]]
+    streak = worst_streak = 0
+    two_in_row = None
+    for i, m in enumerate(months):
+        streak = streak + 1 if m < 0 else 0
+        worst_streak = max(worst_streak, streak)
+        if streak >= 2 and two_in_row is None:
+            two_in_row = i
     gains = sum(p for p in pnls if p > 0)
     losses = -sum(p for p in pnls if p < 0)
     inside = [c for c in cs if start <= c["t"] < end]
     bh = inside[-1]["c"] / inside[0]["o"] - 1 if inside else 0.0
+    bust = team.get("bust_t")
     return {
-        "return": team["equity"] / 10_000 - 1, "max_dd": mdd, "trades": len(pnls),
+        "return": team["equity"] / 10_000 - 1, "equity": round(team["equity"], 2), "max_dd": mdd,
+        "low": round(low, 2), "trades": len(pnls),
         "winrate": sum(p > 0 for p in pnls) / len(pnls) if pnls else 0.0,
         "profit_factor": gains / losses if losses else (99.0 if gains else 0.0),
-        "weeks": len(weeks), "neg_weeks": sum(w < 0 for w in weeks),
-        "best_week": max(weeks, default=0.0), "worst_week": min(weeks, default=0.0),
-        "weeks_50": sum(w >= 0.5 for w in weeks), "survive_weeks": survive,
-        "buy_hold": bh, "weekly": [round(w, 4) for w in weeks],
+        "months": len(months), "neg_months": sum(m < 0 for m in months),
+        "best_month": max(months, default=0.0), "worst_month": min(months, default=0.0),
+        "months_50": sum(m >= 0.5 for m in months), "worst_streak": worst_streak,
+        "two_losing_at": two_in_row, "bust": bool(bust),
+        "bust_at": datetime.fromtimestamp(bust / 1000, BKK).strftime("%Y-%m-%d") if bust else None,
+        "buy_hold": bh, "monthly": [round(m, 4) for m in months], "labels": labels,
+        "curve": [[t, round(eq)] for t, eq in curve[::6]] + [[end, round(team["equity"])]],
     }
 
 
 def score(m):
-    """What a team optimises while studying: profit, minus drawdown, minus losing weeks
-    (because a losing week gets the team disbanded)."""
-    if m["trades"] < 12:
+    """What a team optimises while studying: profit, minus drawdown, minus losing months.
+    Going bust is the worst outcome of all."""
+    if m["trades"] < 12 or m["bust"]:
         return -9.0
-    return m["return"] - 0.8 * m["max_dd"] - 0.01 * m["neg_weeks"]
+    return m["return"] - 0.8 * m["max_dd"] - 0.02 * m["neg_months"]
 
 
 def _study_one(args):
@@ -104,14 +125,20 @@ def _study_one(args):
             "genome": g, "train": m_train, "test": m_test, "trials": tried}
 
 
-def run_study(train_weeks=34, test_weeks=17, n_trials=80, seed=1, workers=8):
-    end = next_monday_bkk(int(datetime.now(BKK).timestamp() * 1000)) - WEEK_MS
-    mid = end - test_weeks * WEEK_MS
-    start = mid - train_weeks * WEEK_MS
+def run_study(train_months=12, test_months=24, n_trials=150, seed=1, workers=4):
+    now = datetime.now(BKK)
+    def month_start(back):
+        y, m = now.year, now.month - back
+        while m < 1:
+            y, m = y - 1, m + 12
+        return int(datetime(y, m, 1, tzinfo=BKK).timestamp() * 1000)
+    end = month_start(0)                     # 1st of this month: last full month is the last one tested
+    mid = month_start(test_months)
+    start = month_start(test_months + train_months)
     span = (start, end)
-    for s in SYMBOLS:            # download once, before forking workers
+    for s_ in SYMBOLS:            # download once, before forking workers
         for tf in TIMEFRAMES:
-            candles(s, tf, *span)
+            candles(s_, tf, *span)
     jobs = [(k, n_trials, seed, (start, mid), (mid, end), span) for k in PLAYBOOKS]
     with ProcessPoolExecutor(workers) as ex:
         results = list(ex.map(_study_one, jobs))
