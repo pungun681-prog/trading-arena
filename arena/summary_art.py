@@ -47,11 +47,26 @@ _ICONS = {
 }
 
 
-def sprite():
+# extra icons used by the other pages (live, dashboard, manager, backtest); opt-in so summary.html stays the same
+_EXTRA_ICONS = {
+    "i-idea": '<path d="M9,17 h6 M10,20.5 h4 M9,17 c0,-3 -4,-4.5 -4,-8.5 a7,7 0 0 1 14,0 c0,4 -4,5.5 -4,8.5" style="fill:var(--gold-soft)"/>'
+              '<path d="M12,7 v4"/>',
+    "i-chart": '<rect x="3" y="3" width="18" height="18" rx="3" style="fill:var(--wait-bg)"/><path d="M7,16 v-3 M12,16 v-8 M17,16 v-5"/>',
+    "i-trade": '<rect x="3" y="3" width="18" height="18" rx="9" style="fill:var(--gold-soft)"/><path d="M9,16 V8 l-2.5,2.5 M9,8 l2.5,2.5 M15,8 v8 l-2.5,-2.5 M15,16 l2.5,-2.5"/>',
+    "i-live": '<circle cx="12" cy="12" r="3.5" style="fill:currentColor"/><path d="M7.5,7.5 a6.5,6.5 0 0 0 0,9 M16.5,7.5 a6.5,6.5 0 0 1 0,9 M4.5,4.5 a10.5,10.5 0 0 0 0,15 M19.5,4.5 a10.5,10.5 0 0 1 0,15"/>',
+    "i-list": '<rect x="4" y="3" width="16" height="18" rx="3" style="fill:var(--gold-soft)"/><path d="M8,8 h8 M8,12 h8 M8,16 h5"/>',
+    "i-bell": '<path d="M6,16 v-5 a6,6 0 0 1 12,0 v5 l2,2 H4 z" style="fill:var(--gold-soft)"/><path d="M10,21 h4"/>',
+    "i-egg": '<path d="M12,3 c4,0 7,6 7,10.5 a7,7 0 0 1 -14,0 C5,9 8,3 12,3 z" style="fill:var(--gold-soft)"/><path d="M6,12 l3,-2 3,2 3,-2 3,2"/>',
+    "i-home": '<path d="M4,11 L12,4 l8,7 v9 H4 z" style="fill:var(--gold-soft)"/><path d="M10,20 v-5 h4 v5"/>',
+}
+
+
+def sprite(extra=False):
     """One hidden <svg> holding every icon <symbol> and the shared mascot clip path."""
+    icons = {**_ICONS, **_EXTRA_ICONS} if extra else _ICONS
     syms = "".join(
         f'<symbol id="{k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" '
-        f'stroke-linecap="round" stroke-linejoin="round">{v}</symbol>' for k, v in _ICONS.items())
+        f'stroke-linecap="round" stroke-linejoin="round">{v}</symbol>' for k, v in icons.items())
     return ('<svg class="sprite" aria-hidden="true" focusable="false"><defs>'
             '<clipPath id="disc"><circle cx="32" cy="32" r="30"/></clipPath></defs>' + syms + '</svg>')
 

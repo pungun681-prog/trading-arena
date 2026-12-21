@@ -22,7 +22,7 @@ def _team(t, cap, alive):
     trades = t.get("trades", [])
     week_start = t.get("period_start_equity", cap)
     return {
-        "id": t["id"], "alive": alive, "gen": t["generation"], "parent": t.get("parent"),
+        "id": t["id"], "key": g["strategist"]["strategy"], "alive": alive, "gen": t["generation"], "parent": t.get("parent"),
         "name": PLAYBOOKS[g["strategist"]["strategy"]]["name"], "tf": g["timeframe"],
         "idea": PLAYBOOKS[g["strategist"]["strategy"]]["idea"],
         "short": g["strategist"]["allow_short"], "filter": FILTER_TH.get(g["analyst"]["filter"], g["analyst"]["filter"]),
