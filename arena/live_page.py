@@ -29,7 +29,8 @@ def art():
     return m, h
 
 
-CSS = """
+CSS = """.tvbox{padding:8px}.tvc{height:420px;margin-top:8px}@media(max-width:600px){.tvc{height:320px}}
+
 .hero h1{font-size:clamp(28px,4.2vw,42px)}
 .price .pxinfo{display:block;font-size:14px;color:#6B5A45;line-height:1.4;margin-top:2px}
 .price b{transition:color .3s}
@@ -66,6 +67,10 @@ BODY = """
 
 <main class="w">
 <div id="banner"></div>
+<section id="tvchart" hidden><div class="sechead">__GOLD__<h2>กราฟทองสด XAUUSD</h2></div>
+<p class="lead">ราคาจริงจาก TradingView ขยับตลอดเวลา (ส่วนกำไรขาดทุนของทีมยังคำนวณจากราคา PAXG ที่ระบบใช้)</p>
+<div class="card tvbox"><div class="tradingview-widget-container" id="tvq"></div><div class="tradingview-widget-container tvc" id="tvc"></div></div>
+</section>
 <section id="teams"><div class="sechead">__TEAM__<h2 id="teams-h">ทีมทั้งหมด</h2></div>
 <p class="lead">เงิน = เงินในบัญชีรวมกำไร/ขาดทุนลอยของไม้ที่ยังถือ (คำนวณสดจากราคาล่าสุด)</p>
 <div class="seg" role="group" aria-label="ตัวกรองทีม">
@@ -304,6 +309,26 @@ async function loadPrice() {
   } catch (e) { priceFails++; $("pxinfo").textContent = "ดึงราคาสดไม่ได้ ใช้ราคาล่าสุดของระบบ"; render(); }
 }
 loadState().then(loadPrice);
+// TradingView's own embed widgets (free, official). They load only where the page may load outside scripts
+// (GitHub Pages); inside claude.ai the script is refused and the section stays hidden.
+(function tv() {
+  const dark = document.documentElement.dataset.theme === "dark" ||
+    (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+  const add = (box, file, cfg, cb) => {
+    const w = document.createElement("div"); w.className = "tradingview-widget-container__widget"; box.appendChild(w);
+    const sc = document.createElement("script"); sc.async = true;
+    sc.src = "https://s3.tradingview.com/external-embedding/" + file; sc.textContent = JSON.stringify(cfg);
+    if (cb) { sc.onload = cb; }
+    box.appendChild(sc);
+  };
+  const theme = dark ? "dark" : "light";
+  add($("tvq"), "embed-widget-single-quote.js",
+      {symbol: "OANDA:XAUUSD", width: "100%", isTransparent: true, colorTheme: theme, locale: "th_TH"},
+      () => { $("tvchart").hidden = false; });
+  add($("tvc"), "embed-widget-advanced-chart.js",
+      {autosize: true, symbol: "OANDA:XAUUSD", interval: "60", timezone: "Asia/Bangkok", theme, style: "1",
+       locale: "th_TH", allow_symbol_change: false, hide_side_toolbar: true, calendar: false, isTransparent: true});
+})();
 setInterval(loadState, 60000);
 setInterval(() => { if (!document.hidden) loadPrice(); }, 5000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadState(); loadPrice(); } });
