@@ -1,0 +1,1507 @@
+{
+ "windows": {
+  "exam": [
+   1732986000000,
+   1796058000000
+  ],
+  "study_year": [
+   1701363600000,
+   1732986000000
+  ],
+  "falling": [
+   1788220800000,
+   1796058000000
+  ]
+ },
+ "variants": [
+  "base",
+  "risk",
+  "regime",
+  "news",
+  "all"
+ ],
+ "names": {
+  "trend_rider": "นักล่าเทรนด์",
+  "double_revert": "สวนกระแส",
+  "turtle": "เต่าทะเล",
+  "supertrend": "ซูเปอร์เทรนด์",
+  "squeeze": "บีบแล้วระเบิด",
+  "pullback": "ย่อซื้อในขาขึ้น",
+  "stoch_trend": "สโตแคสติกตามน้ำ",
+  "ensemble": "สภาโหวต",
+  "asian_breakout": "เบรกกรอบเอเชีย",
+  "pdhl_breakout": "เบรก High/Low เมื่อวาน"
+ },
+ "results": {
+  "trend_rider": {
+   "base": {
+    "exam": {
+     "return": 7.531319924602151,
+     "max_dd": 0.33086816314689693,
+     "trades": 251,
+     "winrate": 0.398406374501992,
+     "profit_factor": 1.3600139689662043,
+     "bust": false,
+     "worst_month": -0.10348355272308052
+    },
+    "study_year": {
+     "return": 1.9048675134401383,
+     "max_dd": 0.1910009506038095,
+     "trades": 95,
+     "winrate": 0.42105263157894735,
+     "profit_factor": 2.044261575778602,
+     "bust": false,
+     "worst_month": -0.131950217843815
+    },
+    "falling": {
+     "return": -0.2367384226854563,
+     "max_dd": 0.2367384226854563,
+     "trades": 19,
+     "winrate": 0.15789473684210525,
+     "profit_factor": 0.50884028477929,
+     "bust": false,
+     "worst_month": -0.1310457761176459
+    }
+   },
+   "risk": {
+    "exam": {
+     "return": 5.876209859699207,
+     "max_dd": 0.3570853687437455,
+     "trades": 247,
+     "winrate": 0.39271255060728744,
+     "profit_factor": 1.3324934743999433,
+     "bust": false,
+     "worst_month": -0.13185842309358586
+    },
+    "study_year": {
+     "return": 1.9900077225664914,
+     "max_dd": 0.1844960151669417,
+     "trades": 90,
+     "winrate": 0.4222222222222222,
+     "profit_factor": 2.15564519162833,
+     "bust": false,
+     "worst_month": -0.12519865135207553
+    },
+    "falling": {
+     "return": -0.2952428756218122,
+     "max_dd": 0.2952428756218122,
+     "trades": 20,
+     "winrate": 0.15,
+     "profit_factor": 0.48040323723277684,
+     "bust": false,
+     "worst_month": -0.13195491460889053
+    }
+   },
+   "regime": {
+    "exam": {
+     "return": 8.168894927751062,
+     "max_dd": 0.3033142933103784,
+     "trades": 252,
+     "winrate": 0.4007936507936508,
+     "profit_factor": 1.3958084390386676,
+     "bust": false,
+     "worst_month": -0.10183655481005882
+    },
+    "study_year": {
+     "return": 2.257653328910604,
+     "max_dd": 0.18654150333539643,
+     "trades": 92,
+     "winrate": 0.41304347826086957,
+     "profit_factor": 2.2033183329983785,
+     "bust": false,
+     "worst_month": -0.12867340034501462
+    },
+    "falling": {
+     "return": -0.2367384226854563,
+     "max_dd": 0.2367384226854563,
+     "trades": 19,
+     "winrate": 0.15789473684210525,
+     "profit_factor": 0.50884028477929,
+     "bust": false,
+     "worst_month": -0.1310457761176459
+    }
+   },
+   "news": {
+    "exam": {
+     "return": 7.341882420629988,
+     "max_dd": 0.3351496710526316,
+     "trades": 246,
+     "winrate": 0.4024390243902439,
+     "profit_factor": 1.3602273295005314,
+     "bust": false,
+     "worst_month": -0.10693210117558039
+    },
+    "study_year": {
+     "return": 1.8052659936095634,
+     "max_dd": 0.18964726900880347,
+     "trades": 92,
+     "winrate": 0.42391304347826086,
+     "profit_factor": 2.033917366598826,
+     "bust": false,
+     "worst_month": -0.13041191607656044
+    },
+    "falling": {
+     "return": -0.28381009312644334,
+     "max_dd": 0.28381009312644334,
+     "trades": 16,
+     "winrate": 0.125,
+     "profit_factor": 0.28548335818964643,
+     "bust": false,
+     "worst_month": -0.11820083682008375
+    }
+   },
+   "all": {
+    "exam": {
+     "return": 6.292473291270374,
+     "max_dd": 0.3270782408768479,
+     "trades": 241,
+     "winrate": 0.3983402489626556,
+     "profit_factor": 1.3615768481637056,
+     "bust": false,
+     "worst_month": -0.13967400894383142
+    },
+    "study_year": {
+     "return": 1.8045699530833006,
+     "max_dd": 0.22190342015439934,
+     "trades": 87,
+     "winrate": 0.40229885057471265,
+     "profit_factor": 2.073887992080286,
+     "bust": false,
+     "worst_month": -0.1699812999859902
+    },
+    "falling": {
+     "return": -0.2981641552845883,
+     "max_dd": 0.2981641552845883,
+     "trades": 16,
+     "winrate": 0.125,
+     "profit_factor": 0.27569033765172907,
+     "bust": false,
+     "worst_month": -0.11820083682008375
+    }
+   }
+  },
+  "double_revert": {
+   "base": {
+    "exam": {
+     "return": -0.23682813884920917,
+     "max_dd": 0.3581886308047253,
+     "trades": 73,
+     "winrate": 0.2191780821917808,
+     "profit_factor": 0.8893516842298191,
+     "bust": false,
+     "worst_month": -0.2273226343623621
+    },
+    "study_year": {
+     "return": 0.42459996073946504,
+     "max_dd": 0.15989734434278058,
+     "trades": 13,
+     "winrate": 0.5384615384615384,
+     "profit_factor": 2.455266465301306,
+     "bust": false,
+     "worst_month": -0.1447009682267817
+    },
+    "falling": {
+     "return": -0.01173489768097713,
+     "max_dd": 0.20400059416609784,
+     "trades": 7,
+     "winrate": 0.2857142857142857,
+     "profit_factor": 0.9372783660782305,
+     "bust": false,
+     "worst_month": -0.01205999999999996
+    }
+   },
+   "risk": {
+    "exam": {
+     "return": -0.4749234174022051,
+     "max_dd": 0.5445759687426971,
+     "trades": 60,
+     "winrate": 0.18333333333333332,
+     "profit_factor": 0.6797362463452633,
+     "bust": false,
+     "worst_month": -0.26266937522961553
+    },
+    "study_year": {
+     "return": 0.39779562801731605,
+     "max_dd": 0.15989734434278058,
+     "trades": 11,
+     "winrate": 0.5454545454545454,
+     "profit_factor": 2.6239726114250965,
+     "bust": false,
+     "worst_month": -0.1447009682267817
+    },
+    "falling": {
+     "return": 0.024609559001982584,
+     "max_dd": 0.17472690448798855,
+     "trades": 6,
+     "winrate": 0.3333333333333333,
+     "profit_factor": 1.1632470116774372,
+     "bust": false,
+     "worst_month": -0.01205999999999996
+    }
+   },
+   "regime": {
+    "exam": {
+     "return": 0.0,
+     "max_dd": 0.0,
+     "trades": 0,
+     "winrate": 0.0,
+     "profit_factor": 0.0,
+     "bust": false,
+     "worst_month": 0.0
+    },
+    "study_year": {
+     "return": 0.0,
+     "max_dd": 0.0,
+     "trades": 0,
+     "winrate": 0.0,
+     "profit_factor": 0.0,
+     "bust": false,
+     "worst_month": 0.0
+    },
+    "falling": {
+     "return": 0.0,
+     "max_dd": 0.0,
+     "trades": 0,
+     "winrate": 0.0,
+     "profit_factor": 0.0,
+     "bust": false,
+     "worst_month": 0.0
+    }
+   },
+   "news": {
+    "exam": {
+     "return": -0.23682813884920917,
+     "max_dd": 0.3581886308047253,
+     "trades": 73,
+     "winrate": 0.2191780821917808,
+     "profit_factor": 0.8893516842298191,
+     "bust": false,
+     "worst_month": -0.2273226343623621
+    },
+    "study_year": {
+     "return": 0.42459996073946504,
+     "max_dd": 0.15989734434278058,
+     "trades": 13,
+     "winrate": 0.5384615384615384,
+     "profit_factor": 2.455266465301306,
+     "bust": false,
+     "worst_month": -0.1447009682267817
+    },
+    "falling": {
+     "return": -0.01173489768097713,
+     "max_dd": 0.20400059416609784,
+     "trades": 7,
+     "winrate": 0.2857142857142857,
+     "profit_factor": 0.9372783660782305,
+     "bust": false,
+     "worst_month": -0.01205999999999996
+    }
+   },
+   "all": {
+    "exam": {
+     "return": 0.0,
+     "max_dd": 0.0,
+     "trades": 0,
+     "winrate": 0.0,
+     "profit_factor": 0.0,
+     "bust": false,
+     "worst_month": 0.0
+    },
+    "study_year": {
+     "return": 0.0,
+     "max_dd": 0.0,
+     "trades": 0,
+     "winrate": 0.0,
+     "profit_factor": 0.0,
+     "bust": false,
+     "worst_month": 0.0
+    },
+    "falling": {
+     "return": 0.0,
+     "max_dd": 0.0,
+     "trades": 0,
+     "winrate": 0.0,
+     "profit_factor": 0.0,
+     "bust": false,
+     "worst_month": 0.0
+    }
+   }
+  },
+  "turtle": {
+   "base": {
+    "exam": {
+     "return": 7.6827021907658,
+     "max_dd": 0.23773402692765433,
+     "trades": 164,
+     "winrate": 0.4146341463414634,
+     "profit_factor": 1.6114474971598827,
+     "bust": false,
+     "worst_month": -0.08466455172349119
+    },
+    "study_year": {
+     "return": 1.3001447762928025,
+     "max_dd": 0.2888851282142635,
+     "trades": 65,
+     "winrate": 0.4461538461538462,
+     "profit_factor": 1.8827712544515554,
+     "bust": false,
+     "worst_month": -0.10474452209602536
+    },
+    "falling": {
+     "return": -0.20555535505339595,
+     "max_dd": 0.2830202715268738,
+     "trades": 14,
+     "winrate": 0.2857142857142857,
+     "profit_factor": 0.3740231966556371,
+     "bust": false,
+     "worst_month": -0.13498928229046614
+    }
+   },
+   "risk": {
+    "exam": {
+     "return": 7.347003827709404,
+     "max_dd": 0.206481896339911,
+     "trades": 163,
+     "winrate": 0.4171779141104294,
+     "profit_factor": 1.6127910519213722,
+     "bust": false,
+     "worst_month": -0.06949587707186144
+    },
+    "study_year": {
+     "return": 1.2503362707623165,
+     "max_dd": 0.2479046609603378,
+     "trades": 65,
+     "winrate": 0.4461538461538462,
+     "profit_factor": 1.8719538481758558,
+     "bust": false,
+     "worst_month": -0.10474452209602536
+    },
+    "falling": {
+     "return": -0.20555535505339595,
+     "max_dd": 0.2830202715268738,
+     "trades": 14,
+     "winrate": 0.2857142857142857,
+     "profit_factor": 0.3740231966556371,
+     "bust": false,
+     "worst_month": -0.13498928229046614
+    }
+   },
+   "regime": {
+    "exam": {
+     "return": 7.578289024760402,
+     "max_dd": 0.23610837804627405,
+     "trades": 155,
+     "winrate": 0.4258064516129032,
+     "profit_factor": 1.6354452769987837,
+     "bust": false,
+     "worst_month": -0.07815062376205328
+    },
+    "study_year": {
+     "return": 1.3088206373056326,
+     "max_dd": 0.28112783975175737,
+     "trades": 61,
+     "winrate": 0.47540983606557374,
+     "profit_factor": 1.971359435441168,
+     "bust": false,
+     "worst_month": -0.10176312235278995
+    },
+    "falling": {
+     "return": -0.16498550716493532,
+     "max_dd": 0.2452947740375675,
+     "trades": 13,
+     "winrate": 0.3076923076923077,
+     "profit_factor": 0.426746524796745,
+     "bust": false,
+     "worst_month": -0.0912890334672598
+    }
+   },
+   "news": {
+    "exam": {
+     "return": 8.025537561216442,
+     "max_dd": 0.23998574184799815,
+     "trades": 162,
+     "winrate": 0.41975308641975306,
+     "profit_factor": 1.6577119619850713,
+     "bust": false,
+     "worst_month": -0.08554857419043027
+    },
+    "study_year": {
+     "return": 1.1203255388256923,
+     "max_dd": 0.30863363160408386,
+     "trades": 65,
+     "winrate": 0.4153846153846154,
+     "profit_factor": 1.865818924620693,
+     "bust": false,
+     "worst_month": -0.11852287774017944
+    },
+    "falling": {
+     "return": -0.16498550716493532,
+     "max_dd": 0.2452947740375675,
+     "trades": 13,
+     "winrate": 0.3076923076923077,
+     "profit_factor": 0.426746524796745,
+     "bust": false,
+     "worst_month": -0.0912890334672598
+    }
+   },
+   "all": {
+    "exam": {
+     "return": 7.611492933424797,
+     "max_dd": 0.20737826828767192,
+     "trades": 153,
+     "winrate": 0.43137254901960786,
+     "profit_factor": 1.6698806429166642,
+     "bust": false,
+     "worst_month": -0.05855982839303342
+    },
+    "study_year": {
+     "return": 1.4431884111442081,
+     "max_dd": 0.24835715856608753,
+     "trades": 61,
+     "winrate": 0.4426229508196721,
+     "profit_factor": 2.1551514419110234,
+     "bust": false,
+     "worst_month": -0.1213101958059265
+    },
+    "falling": {
+     "return": -0.16498550716493532,
+     "max_dd": 0.2452947740375675,
+     "trades": 13,
+     "winrate": 0.3076923076923077,
+     "profit_factor": 0.426746524796745,
+     "bust": false,
+     "worst_month": -0.0912890334672598
+    }
+   }
+  },
+  "supertrend": {
+   "base": {
+    "exam": {
+     "return": 5.423221228197716,
+     "max_dd": 0.37228738343786705,
+     "trades": 433,
+     "winrate": 0.5404157043879908,
+     "profit_factor": 1.221783169001884,
+     "bust": false,
+     "worst_month": -0.1509862965401373
+    },
+    "study_year": {
+     "return": 1.95448766382304,
+     "max_dd": 0.21982058086257084,
+     "trades": 163,
+     "winrate": 0.6012269938650306,
+     "profit_factor": 1.7466946697638792,
+     "bust": false,
+     "worst_month": -0.1258343191024125
+    },
+    "falling": {
+     "return": -0.38310941371794316,
+     "max_dd": 0.38311000000000006,
+     "trades": 18,
+     "winrate": 0.2222222222222222,
+     "profit_factor": 0.2997548554303012,
+     "bust": false,
+     "worst_month": -0.25181
+    }
+   },
+   "risk": {
+    "exam": {
+     "return": 4.61101099552694,
+     "max_dd": 0.33861598776011514,
+     "trades": 425,
+     "winrate": 0.5388235294117647,
+     "profit_factor": 1.2355927224217518,
+     "bust": false,
+     "worst_month": -0.13292134309013015
+    },
+    "study_year": {
+     "return": 2.0747478133300787,
+     "max_dd": 0.21421947165930566,
+     "trades": 163,
+     "winrate": 0.6012269938650306,
+     "profit_factor": 1.764539744635173,
+     "bust": false,
+     "worst_month": -0.11881818905789598
+    },
+    "falling": {
+     "return": -0.38310941371794316,
+     "max_dd": 0.38311000000000006,
+     "trades": 18,
+     "winrate": 0.2222222222222222,
+     "profit_factor": 0.2997548554303012,
+     "bust": false,
+     "worst_month": -0.25181
+    }
+   },
+   "regime": {
+    "exam": {
+     "return": 5.823324265198741,
+     "max_dd": 0.3179108237467462,
+     "trades": 420,
+     "winrate": 0.5476190476190477,
+     "profit_factor": 1.2447716748838118,
+     "bust": false,
+     "worst_month": -0.10458086728341864
+    },
+    "study_year": {
+     "return": 2.1941881887792216,
+     "max_dd": 0.21564459177055562,
+     "trades": 160,
+     "winrate": 0.6,
+     "profit_factor": 1.8104352515778395,
+     "bust": false,
+     "worst_month": -0.12629757785467133
+    },
+    "falling": {
+     "return": -0.3060239144964323,
+     "max_dd": 0.3060239144964323,
+     "trades": 16,
+     "winrate": 0.25,
+     "profit_factor": 0.3489158512938667,
+     "bust": false,
+     "worst_month": -0.17472
+    }
+   },
+   "news": {
+    "exam": {
+     "return": 5.2982975112414,
+     "max_dd": 0.3216265210991974,
+     "trades": 427,
+     "winrate": 0.5409836065573771,
+     "profit_factor": 1.2243561684687136,
+     "bust": false,
+     "worst_month": -0.1287157489626971
+    },
+    "study_year": {
+     "return": 1.956871983400804,
+     "max_dd": 0.22014307782845366,
+     "trades": 159,
+     "winrate": 0.610062893081761,
+     "profit_factor": 1.7745885252595603,
+     "bust": false,
+     "worst_month": -0.12823285309331067
+    },
+    "falling": {
+     "return": -0.33678909490550246,
+     "max_dd": 0.3367899999999999,
+     "trades": 17,
+     "winrate": 0.23529411764705882,
+     "profit_factor": 0.3274806824419382,
+     "bust": false,
+     "worst_month": -0.20549000000000006
+    }
+   },
+   "all": {
+    "exam": {
+     "return": 3.8426770289034913,
+     "max_dd": 0.27948576745857234,
+     "trades": 408,
+     "winrate": 0.5465686274509803,
+     "profit_factor": 1.228163260538974,
+     "bust": false,
+     "worst_month": -0.10919690704823048
+    },
+    "study_year": {
+     "return": 1.8233284125104667,
+     "max_dd": 0.2083936324167872,
+     "trades": 156,
+     "winrate": 0.6089743589743589,
+     "profit_factor": 1.769946475982922,
+     "bust": false,
+     "worst_month": -0.13097592096525068
+    },
+    "falling": {
+     "return": -0.2597035956839916,
+     "max_dd": 0.2597035956839916,
+     "trades": 15,
+     "winrate": 0.26666666666666666,
+     "profit_factor": 0.38706035673403877,
+     "bust": false,
+     "worst_month": -0.12839999999999996
+    }
+   }
+  },
+  "squeeze": {
+   "base": {
+    "exam": {
+     "return": 1.6991804103714498,
+     "max_dd": 0.31315893702495234,
+     "trades": 157,
+     "winrate": 0.43312101910828027,
+     "profit_factor": 1.3780736626619365,
+     "bust": false,
+     "worst_month": -0.10993683869238013
+    },
+    "study_year": {
+     "return": 0.5507796447617881,
+     "max_dd": 0.15705594051039384,
+     "trades": 67,
+     "winrate": 0.44776119402985076,
+     "profit_factor": 1.6808206777224073,
+     "bust": false,
+     "worst_month": -0.12530843332770003
+    },
+    "falling": {
+     "return": -0.14453331107539358,
+     "max_dd": 0.22666999999999993,
+     "trades": 16,
+     "winrate": 0.3125,
+     "profit_factor": 0.44573892222355355,
+     "bust": false,
+     "worst_month": -0.133
+    }
+   },
+   "risk": {
+    "exam": {
+     "return": 1.8966036623125144,
+     "max_dd": 0.2416832144675829,
+     "trades": 157,
+     "winrate": 0.43312101910828027,
+     "profit_factor": 1.4731036456534938,
+     "bust": false,
+     "worst_month": -0.10243298540670476
+    },
+    "study_year": {
+     "return": 0.5507796447617881,
+     "max_dd": 0.15705594051039384,
+     "trades": 67,
+     "winrate": 0.44776119402985076,
+     "profit_factor": 1.6808206777224073,
+     "bust": false,
+     "worst_month": -0.12530843332770003
+    },
+    "falling": {
+     "return": -0.14453331107539358,
+     "max_dd": 0.22666999999999993,
+     "trades": 16,
+     "winrate": 0.3125,
+     "profit_factor": 0.44573892222355355,
+     "bust": false,
+     "worst_month": -0.133
+    }
+   },
+   "regime": {
+    "exam": {
+     "return": 1.7558444354489398,
+     "max_dd": 0.29895537124271276,
+     "trades": 154,
+     "winrate": 0.42857142857142855,
+     "profit_factor": 1.3963597292036893,
+     "bust": false,
+     "worst_month": -0.10802556121948836
+    },
+    "study_year": {
+     "return": 0.5986761491720245,
+     "max_dd": 0.15103092783505168,
+     "trades": 66,
+     "winrate": 0.45454545454545453,
+     "profit_factor": 1.7523919227580254,
+     "bust": false,
+     "worst_month": -0.12530843332770003
+    },
+    "falling": {
+     "return": -0.14453331107539358,
+     "max_dd": 0.22666999999999993,
+     "trades": 16,
+     "winrate": 0.3125,
+     "profit_factor": 0.44573892222355355,
+     "bust": false,
+     "worst_month": -0.133
+    }
+   },
+   "news": {
+    "exam": {
+     "return": 1.348910453712659,
+     "max_dd": 0.2922752264787162,
+     "trades": 153,
+     "winrate": 0.42483660130718953,
+     "profit_factor": 1.3556729778539245,
+     "bust": false,
+     "worst_month": -0.13470705148894957
+    },
+    "study_year": {
+     "return": 0.5963577115686975,
+     "max_dd": 0.12140446876424993,
+     "trades": 65,
+     "winrate": 0.4461538461538462,
+     "profit_factor": 1.7237930075850518,
+     "bust": false,
+     "worst_month": -0.09125129582108316
+    },
+    "falling": {
+     "return": -0.14453331107539358,
+     "max_dd": 0.22666999999999993,
+     "trades": 16,
+     "winrate": 0.3125,
+     "profit_factor": 0.44573892222355355,
+     "bust": false,
+     "worst_month": -0.133
+    }
+   },
+   "all": {
+    "exam": {
+     "return": 1.4088917089659567,
+     "max_dd": 0.2530713398328781,
+     "trades": 150,
+     "winrate": 0.42,
+     "profit_factor": 1.4197439940849221,
+     "bust": false,
+     "worst_month": -0.13506129859689409
+    },
+    "study_year": {
+     "return": 0.7319695713488295,
+     "max_dd": 0.1293743044392235,
+     "trades": 64,
+     "winrate": 0.453125,
+     "profit_factor": 1.889258015216543,
+     "bust": false,
+     "worst_month": -0.09125129582108316
+    },
+    "falling": {
+     "return": -0.14453331107539358,
+     "max_dd": 0.22666999999999993,
+     "trades": 16,
+     "winrate": 0.3125,
+     "profit_factor": 0.44573892222355355,
+     "bust": false,
+     "worst_month": -0.133
+    }
+   }
+  },
+  "pullback": {
+   "base": {
+    "exam": {
+     "return": -0.28804106746049796,
+     "max_dd": 0.41559360683310453,
+     "trades": 21,
+     "winrate": 0.2857142857142857,
+     "profit_factor": 0.6852973216278068,
+     "bust": false,
+     "worst_month": -0.18240076131083138
+    },
+    "study_year": {
+     "return": 0.20550633148103437,
+     "max_dd": 0.04388924088566193,
+     "trades": 13,
+     "winrate": 0.38461538461538464,
+     "profit_factor": 3.7026082519863355,
+     "bust": false,
+     "worst_month": -0.022860857510246135
+    },
+    "falling": {
+     "return": -0.07262999999999953,
+     "max_dd": 0.1650204835006528,
+     "trades": 2,
+     "winrate": 0.0,
+     "profit_factor": 0.0,
+     "bust": false,
+     "worst_month": -0.05134211710790082
+    }
+   },
+   "risk": {
+    "exam": {
+     "return": -0.33165082540397506,
+     "max_dd": 0.4513903644574845,
+     "trades": 18,
+     "winrate": 0.2777777777777778,
+     "profit_factor": 0.613968985597083,
+     "bust": false,
+     "worst_month": -0.1627757041058704
+    },
+    "study_year": {
+     "return": 0.1523806287455176,
+     "max_dd": 0.05426648629210418,
+     "trades": 12,
+     "winrate": 0.3333333333333333,
+     "profit_factor": 3.003953560567104,
+     "bust": false,
+     "worst_month": -0.0238860316577294
+    },
+    "falling": {
+     "return": -0.07262999999999953,
+     "max_dd": 0.1650204835006528,
+     "trades": 2,
+     "winrate": 0.0,
+     "profit_factor": 0.0,
+     "bust": false,
+     "worst_month": -0.05134211710790082
+    }
+   },
+   "regime": {
+    "exam": {
+     "return": 0.022658932539500798,
+     "max_dd": 0.25716646143713173,
+     "trades": 19,
+     "winrate": 0.3157894736842105,
+     "profit_factor": 1.0374787993971029,
+     "bust": false,
+     "worst_month": -0.1387556123745639
+    },
+    "study_year": {
+     "return": 0.1492515132110377,
+     "max_dd": 0.04610997670213812,
+     "trades": 12,
+     "winrate": 0.3333333333333333,
+     "profit_factor": 2.9628026461210224,
+     "bust": false,
+     "worst_month": -0.02394877641425308
+    },
+    "falling": {
+     "return": -0.07262999999999953,
+     "max_dd": 0.1650204835006528,
+     "trades": 2,
+     "winrate": 0.0,
+     "profit_factor": 0.0,
+     "bust": false,
+     "worst_month": -0.05134211710790082
+    }
+   },
+   "news": {
+    "exam": {
+     "return": -0.28804106746049796,
+     "max_dd": 0.41559360683310453,
+     "trades": 21,
+     "winrate": 0.2857142857142857,
+     "profit_factor": 0.6852973216278068,
+     "bust": false,
+     "worst_month": -0.18240076131083138
+    },
+    "study_year": {
+     "return": 0.1574316648676446,
+     "max_dd": 0.045773170100100846,
+     "trades": 12,
+     "winrate": 0.3333333333333333,
+     "profit_factor": 3.070379601100073,
+     "bust": false,
+     "worst_month": -0.023783419053461596
+    },
+    "falling": {
+     "return": -0.07262999999999953,
+     "max_dd": 0.1650204835006528,
+     "trades": 2,
+     "winrate": 0.0,
+     "profit_factor": 0.0,
+     "bust": false,
+     "worst_month": -0.05134211710790082
+    }
+   },
+   "all": {
+    "exam": {
+     "return": 0.06468893253949992,
+     "max_dd": 0.22663693430703857,
+     "trades": 18,
+     "winrate": 0.3333333333333333,
+     "profit_factor": 1.1149923251968716,
+     "bust": false,
+     "worst_month": -0.10971276162488908
+    },
+    "study_year": {
+     "return": 0.04805114386213116,
+     "max_dd": 0.05958951119301237,
+     "trades": 10,
+     "winrate": 0.2,
+     "profit_factor": 1.6319193038155282,
+     "bust": false,
+     "worst_month": -0.026201027770377583
+    },
+    "falling": {
+     "return": -0.07262999999999953,
+     "max_dd": 0.1650204835006528,
+     "trades": 2,
+     "winrate": 0.0,
+     "profit_factor": 0.0,
+     "bust": false,
+     "worst_month": -0.05134211710790082
+    }
+   }
+  },
+  "stoch_trend": {
+   "base": {
+    "exam": {
+     "return": 0.5364365133357079,
+     "max_dd": 0.2848488248162898,
+     "trades": 200,
+     "winrate": 0.65,
+     "profit_factor": 1.1887800740534027,
+     "bust": false,
+     "worst_month": -0.14797915760442015
+    },
+    "study_year": {
+     "return": 1.156506414685238,
+     "max_dd": 0.11217385528564272,
+     "trades": 85,
+     "winrate": 0.7058823529411765,
+     "profit_factor": 2.0665616780222145,
+     "bust": false,
+     "worst_month": -0.014885878237083872
+    },
+    "falling": {
+     "return": -0.03716676139780062,
+     "max_dd": 0.058358323043452676,
+     "trades": 11,
+     "winrate": 0.5454545454545454,
+     "profit_factor": 0.7823918844032649,
+     "bust": false,
+     "worst_month": -0.05335440113833512
+    }
+   },
+   "risk": {
+    "exam": {
+     "return": 0.3007064117151512,
+     "max_dd": 0.27883734410351335,
+     "trades": 197,
+     "winrate": 0.649746192893401,
+     "profit_factor": 1.115968144686406,
+     "bust": false,
+     "worst_month": -0.16439802045266716
+    },
+    "study_year": {
+     "return": 1.156506414685238,
+     "max_dd": 0.11217385528564272,
+     "trades": 85,
+     "winrate": 0.7058823529411765,
+     "profit_factor": 2.0665616780222145,
+     "bust": false,
+     "worst_month": -0.014885878237083872
+    },
+    "falling": {
+     "return": -0.06661676139780093,
+     "max_dd": 0.0852982105407577,
+     "trades": 10,
+     "winrate": 0.5,
+     "profit_factor": 0.6099647273601143,
+     "bust": false,
+     "worst_month": -0.08230927283236744
+    }
+   },
+   "regime": {
+    "exam": {
+     "return": 0.2796925085923303,
+     "max_dd": 0.38726057646475165,
+     "trades": 176,
+     "winrate": 0.6477272727272727,
+     "profit_factor": 1.123098555227384,
+     "bust": false,
+     "worst_month": -0.1283484460441614
+    },
+    "study_year": {
+     "return": 1.182758207641378,
+     "max_dd": 0.10502869636512713,
+     "trades": 75,
+     "winrate": 0.7333333333333333,
+     "profit_factor": 2.369884898242707,
+     "bust": false,
+     "worst_month": -0.024596189186575135
+    },
+    "falling": {
+     "return": -0.02418676139780107,
+     "max_dd": 0.054587993165579274,
+     "trades": 11,
+     "winrate": 0.6363636363636364,
+     "profit_factor": 0.8558138398842543,
+     "bust": false,
+     "worst_month": -0.052682084301996945
+    }
+   },
+   "news": {
+    "exam": {
+     "return": 0.5236640403398274,
+     "max_dd": 0.2848488248162898,
+     "trades": 200,
+     "winrate": 0.65,
+     "profit_factor": 1.1834606253239797,
+     "bust": false,
+     "worst_month": -0.14797915760442015
+    },
+    "study_year": {
+     "return": 1.1466264146852376,
+     "max_dd": 0.11217385528564272,
+     "trades": 85,
+     "winrate": 0.7058823529411765,
+     "profit_factor": 2.057450073239869,
+     "bust": false,
+     "worst_month": -0.014885878237083872
+    },
+    "falling": {
+     "return": -0.03716676139780062,
+     "max_dd": 0.058358323043452676,
+     "trades": 11,
+     "winrate": 0.5454545454545454,
+     "profit_factor": 0.7823918844032649,
+     "bust": false,
+     "worst_month": -0.05335440113833512
+    }
+   },
+   "all": {
+    "exam": {
+     "return": 0.28308725951503244,
+     "max_dd": 0.3459664004513663,
+     "trades": 174,
+     "winrate": 0.6494252873563219,
+     "profit_factor": 1.1291152041685408,
+     "bust": false,
+     "worst_month": -0.12821554525966405
+    },
+    "study_year": {
+     "return": 0.914081892663742,
+     "max_dd": 0.11372176444436322,
+     "trades": 74,
+     "winrate": 0.7297297297297297,
+     "profit_factor": 2.207055406894765,
+     "bust": false,
+     "worst_month": -0.026094898001067124
+    },
+    "falling": {
+     "return": -0.05363676139780138,
+     "max_dd": 0.0812752407579993,
+     "trades": 10,
+     "winrate": 0.6,
+     "profit_factor": 0.680251583095515,
+     "bust": false,
+     "worst_month": -0.08127209672821656
+    }
+   }
+  },
+  "ensemble": {
+   "base": {
+    "exam": {
+     "return": 1.943324714249449,
+     "max_dd": 0.24985842363466293,
+     "trades": 488,
+     "winrate": 0.4405737704918033,
+     "profit_factor": 1.1812838322332748,
+     "bust": false,
+     "worst_month": -0.14080965729015527
+    },
+    "study_year": {
+     "return": 0.6814815437255226,
+     "max_dd": 0.15333911275857937,
+     "trades": 219,
+     "winrate": 0.3881278538812785,
+     "profit_factor": 1.3799126129542738,
+     "bust": false,
+     "worst_month": -0.05341917385068795
+    },
+    "falling": {
+     "return": 0.31403298635372856,
+     "max_dd": 0.27360557506005334,
+     "trades": 50,
+     "winrate": 0.52,
+     "profit_factor": 1.254125464399042,
+     "bust": false,
+     "worst_month": 0.0011399999999999189
+    }
+   },
+   "risk": {
+    "exam": {
+     "return": 1.5870825853496733,
+     "max_dd": 0.36169313464857045,
+     "trades": 446,
+     "winrate": 0.4461883408071749,
+     "profit_factor": 1.1578605595295626,
+     "bust": false,
+     "worst_month": -0.12738342493383026
+    },
+    "study_year": {
+     "return": 0.6731247573830885,
+     "max_dd": 0.15761753039859538,
+     "trades": 199,
+     "winrate": 0.4020100502512563,
+     "profit_factor": 1.406942822003936,
+     "bust": false,
+     "worst_month": -0.07700814856344129
+    },
+    "falling": {
+     "return": 0.21688790853252193,
+     "max_dd": 0.2788761889677869,
+     "trades": 48,
+     "winrate": 0.5,
+     "profit_factor": 1.172852215813655,
+     "bust": false,
+     "worst_month": -0.039606629392971326
+    }
+   },
+   "regime": {
+    "exam": {
+     "return": 2.7168244048096204,
+     "max_dd": 0.2042748321719673,
+     "trades": 439,
+     "winrate": 0.4533029612756264,
+     "profit_factor": 1.3209674261350868,
+     "bust": false,
+     "worst_month": -0.11064349038748877
+    },
+    "study_year": {
+     "return": 0.6646665215198762,
+     "max_dd": 0.13514608096144065,
+     "trades": 206,
+     "winrate": 0.3932038834951456,
+     "profit_factor": 1.4030519324982276,
+     "bust": false,
+     "worst_month": -0.059568544226163866
+    },
+    "falling": {
+     "return": 0.2735130338911127,
+     "max_dd": 0.27360557506005334,
+     "trades": 49,
+     "winrate": 0.5102040816326531,
+     "profit_factor": 1.2199998932915888,
+     "bust": false,
+     "worst_month": 0.0011399999999999189
+    }
+   },
+   "news": {
+    "exam": {
+     "return": 1.9538491321669862,
+     "max_dd": 0.24978979776332166,
+     "trades": 484,
+     "winrate": 0.44214876033057854,
+     "profit_factor": 1.1834749338566888,
+     "bust": false,
+     "worst_month": -0.14004580986803405
+    },
+    "study_year": {
+     "return": 0.615431839001793,
+     "max_dd": 0.16058919752361722,
+     "trades": 215,
+     "winrate": 0.3813953488372093,
+     "profit_factor": 1.346925071832741,
+     "bust": false,
+     "worst_month": -0.07851167870528941
+    },
+    "falling": {
+     "return": 0.3305129863537286,
+     "max_dd": 0.2764036639125729,
+     "trades": 50,
+     "winrate": 0.52,
+     "profit_factor": 1.2717768632447237,
+     "bust": false,
+     "worst_month": -0.0020399999999999308
+    }
+   },
+   "all": {
+    "exam": {
+     "return": 2.1830714383272967,
+     "max_dd": 0.2454730032816299,
+     "trades": 402,
+     "winrate": 0.4527363184079602,
+     "profit_factor": 1.2726838925934345,
+     "bust": false,
+     "worst_month": -0.10713103356948961
+    },
+    "study_year": {
+     "return": 0.6109559701224907,
+     "max_dd": 0.13578368365340987,
+     "trades": 184,
+     "winrate": 0.4076086956521739,
+     "profit_factor": 1.4054217230717787,
+     "bust": false,
+     "worst_month": -0.08057427025676656
+    },
+    "falling": {
+     "return": 0.18515528738671438,
+     "max_dd": 0.3067954843421411,
+     "trades": 47,
+     "winrate": 0.48936170212765956,
+     "profit_factor": 1.1481053335366205,
+     "bust": false,
+     "worst_month": -0.06109697997416019
+    }
+   }
+  },
+  "asian_breakout": {
+   "base": {
+    "exam": {
+     "return": 0.031098623635305023,
+     "max_dd": 0.5352766763119352,
+     "trades": 423,
+     "winrate": 0.48226950354609927,
+     "profit_factor": 1.0082512160061836,
+     "bust": false,
+     "worst_month": -0.16422887651278018
+    },
+    "study_year": {
+     "return": 0.017475863403568326,
+     "max_dd": 0.12869742975213894,
+     "trades": 186,
+     "winrate": 0.489247311827957,
+     "profit_factor": 1.021328295309765,
+     "bust": false,
+     "worst_month": -0.03823457325465196
+    },
+    "falling": {
+     "return": -0.1414160223594053,
+     "max_dd": 0.2902891661906929,
+     "trades": 50,
+     "winrate": 0.5,
+     "profit_factor": 0.7797091768839506,
+     "bust": false,
+     "worst_month": -0.19257000000000002
+    }
+   },
+   "risk": {
+    "exam": {
+     "return": -0.07797551154440996,
+     "max_dd": 0.5339436311197109,
+     "trades": 411,
+     "winrate": 0.4768856447688564,
+     "profit_factor": 0.9820789838351842,
+     "bust": false,
+     "worst_month": -0.1815670021709097
+    },
+    "study_year": {
+     "return": -0.00927936849569777,
+     "max_dd": 0.13444628635266132,
+     "trades": 180,
+     "winrate": 0.4777777777777778,
+     "profit_factor": 0.9886362268504222,
+     "bust": false,
+     "worst_month": -0.03915002846748428
+    },
+    "falling": {
+     "return": -0.14204602235940633,
+     "max_dd": 0.2908990580558971,
+     "trades": 48,
+     "winrate": 0.5,
+     "profit_factor": 0.7783476630237602,
+     "bust": false,
+     "worst_month": -0.19320000000000004
+    }
+   },
+   "regime": {
+    "exam": {
+     "return": -0.07350667519566512,
+     "max_dd": 0.38286303716913184,
+     "trades": 413,
+     "winrate": 0.48184019370460046,
+     "profit_factor": 0.9821540016784619,
+     "bust": false,
+     "worst_month": -0.1803241846222997
+    },
+    "study_year": {
+     "return": -0.00676212649812391,
+     "max_dd": 0.1393932920316172,
+     "trades": 180,
+     "winrate": 0.49444444444444446,
+     "profit_factor": 0.9910289806625785,
+     "bust": false,
+     "worst_month": -0.03378328606681158
+    },
+    "falling": {
+     "return": -0.1414160223594053,
+     "max_dd": 0.2902891661906929,
+     "trades": 50,
+     "winrate": 0.5,
+     "profit_factor": 0.7797091768839506,
+     "bust": false,
+     "worst_month": -0.19257000000000002
+    }
+   },
+   "news": {
+    "exam": {
+     "return": -0.027568116669345777,
+     "max_dd": 0.5810771889400921,
+     "trades": 418,
+     "winrate": 0.4784688995215311,
+     "profit_factor": 0.994149561338043,
+     "bust": false,
+     "worst_month": -0.174682470485661
+    },
+    "study_year": {
+     "return": 0.09931463489600212,
+     "max_dd": 0.08461757990867569,
+     "trades": 181,
+     "winrate": 0.4972375690607735,
+     "profit_factor": 1.1395645195510045,
+     "bust": false,
+     "worst_month": -0.03408014267402315
+    },
+    "falling": {
+     "return": -0.04051027361911197,
+     "max_dd": 0.21117195849766857,
+     "trades": 49,
+     "winrate": 0.5306122448979592,
+     "profit_factor": 0.9310362815724107,
+     "bust": false,
+     "worst_month": -0.15688000000000002
+    }
+   },
+   "all": {
+    "exam": {
+     "return": -0.11577709686965498,
+     "max_dd": 0.4048280987640728,
+     "trades": 397,
+     "winrate": 0.4760705289672544,
+     "profit_factor": 0.9699049172471194,
+     "bust": false,
+     "worst_month": -0.1842602412833091
+    },
+    "study_year": {
+     "return": 0.07327664499430875,
+     "max_dd": 0.08350153180753284,
+     "trades": 173,
+     "winrate": 0.5028901734104047,
+     "profit_factor": 1.1139244686781797,
+     "bust": false,
+     "worst_month": -0.034210278170674235
+    },
+    "falling": {
+     "return": -0.04114027361911299,
+     "max_dd": 0.21176782150592555,
+     "trades": 47,
+     "winrate": 0.5319148936170213,
+     "profit_factor": 0.9297271717879183,
+     "bust": false,
+     "worst_month": -0.15751000000000004
+    }
+   }
+  },
+  "pdhl_breakout": {
+   "base": {
+    "exam": {
+     "return": 7.833506682316168,
+     "max_dd": 0.3201786505374886,
+     "trades": 345,
+     "winrate": 0.4463768115942029,
+     "profit_factor": 1.3798241078104785,
+     "bust": false,
+     "worst_month": -0.15132541559132195
+    },
+    "study_year": {
+     "return": 0.6880476411310965,
+     "max_dd": 0.29414399567286154,
+     "trades": 150,
+     "winrate": 0.42,
+     "profit_factor": 1.26864137661765,
+     "bust": false,
+     "worst_month": -0.12988116298361863
+    },
+    "falling": {
+     "return": -0.3975831099096049,
+     "max_dd": 0.4965118290315761,
+     "trades": 37,
+     "winrate": 0.2702702702702703,
+     "profit_factor": 0.5040165021134113,
+     "bust": false,
+     "worst_month": -0.36289402581807273
+    }
+   },
+   "risk": {
+    "exam": {
+     "return": 8.17963851954411,
+     "max_dd": 0.24977623477718414,
+     "trades": 336,
+     "winrate": 0.4523809523809524,
+     "profit_factor": 1.4101141282608494,
+     "bust": false,
+     "worst_month": -0.12419660540705502
+    },
+    "study_year": {
+     "return": 0.08246403982028205,
+     "max_dd": 0.29907835550942097,
+     "trades": 149,
+     "winrate": 0.4228187919463087,
+     "profit_factor": 1.0445500039368913,
+     "bust": false,
+     "worst_month": -0.11584773742474264
+    },
+    "falling": {
+     "return": -0.31022463118406585,
+     "max_dd": 0.41256510291545745,
+     "trades": 34,
+     "winrate": 0.29411764705882354,
+     "profit_factor": 0.5656620005349429,
+     "bust": false,
+     "worst_month": -0.25798859201441016
+    }
+   },
+   "regime": {
+    "exam": {
+     "return": 8.454137991008858,
+     "max_dd": 0.3227505993236529,
+     "trades": 347,
+     "winrate": 0.4495677233429395,
+     "profit_factor": 1.4035170938545574,
+     "bust": false,
+     "worst_month": -0.14247096638540557
+    },
+    "study_year": {
+     "return": 0.6577085647116778,
+     "max_dd": 0.29801846337599436,
+     "trades": 149,
+     "winrate": 0.4228187919463087,
+     "profit_factor": 1.2563091838765204,
+     "bust": false,
+     "worst_month": -0.13601755950339522
+    },
+    "falling": {
+     "return": -0.3975831099096049,
+     "max_dd": 0.4965118290315761,
+     "trades": 37,
+     "winrate": 0.2702702702702703,
+     "profit_factor": 0.5040165021134113,
+     "bust": false,
+     "worst_month": -0.36289402581807273
+    }
+   },
+   "news": {
+    "exam": {
+     "return": 8.90780345500892,
+     "max_dd": 0.2899816467312195,
+     "trades": 340,
+     "winrate": 0.45294117647058824,
+     "profit_factor": 1.447811103901729,
+     "bust": false,
+     "worst_month": -0.12020989394735138
+    },
+    "study_year": {
+     "return": 0.7910452326224842,
+     "max_dd": 0.2931041953739092,
+     "trades": 144,
+     "winrate": 0.4375,
+     "profit_factor": 1.328643531742413,
+     "bust": false,
+     "worst_month": -0.13245397647346635
+    },
+    "falling": {
+     "return": -0.32031103326146104,
+     "max_dd": 0.42226087290757797,
+     "trades": 35,
+     "winrate": 0.2857142857142857,
+     "profit_factor": 0.5577851112004938,
+     "bust": false,
+     "worst_month": -0.30035107913669057
+    }
+   },
+   "all": {
+    "exam": {
+     "return": 9.436540139545427,
+     "max_dd": 0.2517706253930925,
+     "trades": 335,
+     "winrate": 0.4597014925373134,
+     "profit_factor": 1.4811771902509756,
+     "bust": false,
+     "worst_month": -0.10490538485589218
+    },
+    "study_year": {
+     "return": 0.791803560404466,
+     "max_dd": 0.252371336941951,
+     "trades": 142,
+     "winrate": 0.44366197183098594,
+     "profit_factor": 1.3465701030417745,
+     "bust": false,
+     "worst_month": -0.11184771371048197
+    },
+    "falling": {
+     "return": -0.26273103326146197,
+     "max_dd": 0.3669306017335153,
+     "trades": 33,
+     "winrate": 0.30303030303030304,
+     "profit_factor": 0.6059547412281828,
+     "bust": false,
+     "worst_month": -0.23407194244604324
+    }
+   }
+  }
+ }
+}

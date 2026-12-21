@@ -4,6 +4,7 @@ import random
 import time
 from datetime import datetime, timedelta, timezone
 
+from . import staff
 from . import data
 from . import gold as gx
 from . import learning
@@ -188,12 +189,14 @@ def _close_gold(team, price, t, reason):
         team["_reasons"].append(reason)
     team["cash"] += pnl
     _record(team, pos, t, price, pnl, reason)
+    if team["genome"].get("staff"):
+        staff.on_close(team, pnl, t, team["genome"]["staff"])
 
 
-def _open_gold(team, direction, price, atr, t):
+def _open_gold(team, direction, price, atr, t, mult=1.0):
     tr = team["genome"]["trader"]
     dist = tr["stop_atr"] * atr
-    lots = gx.lot_size(team["cash"], tr["risk_pct"], dist, price)
+    lots = gx.lot_size(team["cash"], tr["risk_pct"] * mult, dist, price)
     if lots <= 0:
         return
     fill = gx.open_fill(price, direction)
@@ -208,6 +211,8 @@ def run_team_gold(team, candles, until_ms):
     g = team["genome"]
     step = data.TF_MS[g["timeframe"]]
     feats = compute_features(candles, g)
+    crew = g.get("staff")                     # the extra members, if this team has them
+    sf = staff.features(candles) if crew else None
     last_price = None
     for i, k in enumerate(candles):
         if k["t"] + step > until_ms:
@@ -219,6 +224,8 @@ def run_team_gold(team, candles, until_ms):
             continue
         team["last_t"] = k["t"]
         close_t = k["t"] + step
+        if crew:
+            staff.on_candle(team, close_t)
         pos = team["position"]
         if pos:
             d = pos["dir"]
@@ -243,7 +250,9 @@ def run_team_gold(team, candles, until_ms):
                 if current != 0:
                     _close_gold(team, k["c"], close_t, "signal")
                 if want != 0 and Analyst.approve(g["analyst"], feats, i, want) and feats["atr"][i]:
-                    _open_gold(team, want, k["c"], feats["atr"][i], close_t)
+                    ok, mult = staff.check(team, g["strategist"]["strategy"], sf, i, close_t, crew) if crew else (True, 1.0)
+                    if ok:
+                        _open_gold(team, want, k["c"], feats["atr"][i], close_t, mult)
         eq = mark(team, k["c"])
         if close_t - team["curve"][-1][0] >= 4 * 3_600_000:
             team["curve"].append([close_t, round(eq, 2)])
