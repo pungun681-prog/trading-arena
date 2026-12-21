@@ -2,3 +2,4 @@ __pycache__/
 state/replay.json
 state/candles/
 state/ab_*.json
+build/
