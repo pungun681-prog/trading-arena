@@ -10,7 +10,7 @@ import os
 from datetime import datetime, timedelta, timezone
 
 from .summary_art import NICK, host, icon, mascot, sprite
-from .toon_style import CORE, FONTS, FOOT, MOTION
+from .toon_style import CORE, EXTRA, FONTS, FOOT, MOTION, PAGES, topnav
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BKK = timezone(timedelta(hours=7))
@@ -390,11 +390,13 @@ figcaption{{font-size:14px;line-height:1.4;margin-top:4px}}
 .stats dt{{font-size:14px;color:var(--mute);line-height:1.4}}.stats dd{{margin:0;font:600 18px/1.3 var(--disp)}}
 
 {FOOT}
-
+{EXTRA}
+nav.top.sec{{position:static;border-bottom:0}}nav.top.sec a{{min-height:44px}}
 {MOTION}
 </style></head><body>
-{sprite()}
-<nav class="top" aria-label="ไปที่หัวข้อ"><div class="w">{nav_html}</div></nav>
+{sprite(extra=True)}
+{topnav('summary.html')}
+<nav class="top sec" aria-label="ไปที่หัวข้อ"><div class="w">{nav_html}</div></nav>
 
 <header class="hero"><div class="w">
  <div class="top">
@@ -468,9 +470,9 @@ figcaption{{font-size:14px;line-height:1.4;margin-top:4px}}
 
 <footer><div class="w">
  <div class="card nextcard">{host("wait", 64, "ทองน้อย")}<div><h3>ต่อจากนี้</h3><ul>
-  <li>ตอนนี้ระบบเดินจากเครื่องของ Claude</li>
+  <li>ตอนนี้ระบบเดินจากเครื่องของ Claude อัปเดตเมื่อขอ</li>
   <li>สร้าง repo trading-arena บน GitHub (Public) แล้วจะมีหน้าเว็บสดที่ขยับทุก 5 วินาที</li></ul></div></div>
- <div class="links" role="navigation" aria-label="รายงานอื่น">{"".join(f'<a href="{u}">{icon("i-link")}{t}</a>' for u, t in LINKS)}</div>
+ <div class="links" role="navigation" aria-label="รายงานอื่น">{"".join(f'<a href="{u}">{icon(ic)}{t}</a>' for u, ic, t in PAGES if u != "summary.html")}</div>
  <p class="disc">บัญชีจำลอง ไม่ได้ส่งคำสั่งไปโบรกเกอร์ใดๆ ไม่ใช่คำแนะนำการลงทุน · หน้านี้เป็นภาพ ณ {e(updated)} น.</p>
 </div></footer>
 </body></html>"""

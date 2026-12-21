@@ -290,16 +290,18 @@ async function loadState() {
     if (r.ok) { D = await r.json(); sig = ""; render(); renderLists(); }
   } catch (e) { if (!D) $("sub").textContent = "โหลดข้อมูลสนามไม่ได้ ลองรีเฟรชอีกครั้ง"; }
 }
+let priceFails = 0;
 async function loadPrice() {
+  if (priceFails >= 2) return;   // live price blocked here (e.g. inside claude.ai): stop asking, use the system's last price
   try {
     const sym = D?.gold.symbol || "PAXGUSDT";
     const r = await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${sym}`, {cache: "no-store"});
     const j = await r.json(); if (!isFinite(+j.price)) throw new Error("no price");
-    prevPrice = price; price = +j.price;
+    priceFails = 0; prevPrice = price; price = +j.price;
     $("pxinfo").textContent = `ราคาสด อัปเดต ${new Date().toLocaleTimeString("th-TH", tz)}`;
     if (prevPrice != null && price !== prevPrice) { $("px").style.color = price > prevPrice ? "#1A7A40" : "#B42F25"; setTimeout(() => $("px").style.color = "", 600); }
     render();
-  } catch (e) { $("pxinfo").textContent = "ราคาสดไม่พร้อม ใช้ราคาล่าสุดของระบบ"; render(); }
+  } catch (e) { priceFails++; $("pxinfo").textContent = "ดึงราคาสดไม่ได้ ใช้ราคาล่าสุดของระบบ"; render(); }
 }
 loadState().then(loadPrice);
 setInterval(loadState, 60000);
