@@ -1,0 +1,642 @@
+{
+ "test": [
+  1732986000000,
+  1796058000000
+ ],
+ "falling": [
+  1788220800000,
+  1796058000000
+ ],
+ "results": [
+  {
+   "key": "trend_rider",
+   "name": "นักล่าเทรนด์",
+   "pick": "regime",
+   "study_scores": {
+    "none": 1.6920667529570905,
+    "regime": 2.068420126242287,
+    "news": 1.5935481784025205,
+    "both": 1.9033451478407075
+   },
+   "team3": {
+    "exam": {
+     "return": 7.531319924602151,
+     "max_dd": 0.33086816314689693,
+     "trades": 251,
+     "winrate": 0.398406374501992,
+     "profit_factor": 1.3600139689662043,
+     "bust": false,
+     "worst_month": -0.10348355272308052,
+     "equity": 8531.32,
+     "neg_months": 10,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.2367384226854563,
+     "max_dd": 0.2367384226854563,
+     "trades": 19,
+     "winrate": 0.15789473684210525,
+     "profit_factor": 0.50884028477929,
+     "bust": false,
+     "worst_month": -0.1310457761176459,
+     "equity": 763.26,
+     "neg_months": 3,
+     "months": 3
+    }
+   },
+   "team6": {
+    "exam": {
+     "return": 8.168894927751062,
+     "max_dd": 0.3033142933103784,
+     "trades": 252,
+     "winrate": 0.4007936507936508,
+     "profit_factor": 1.3958084390386676,
+     "bust": false,
+     "worst_month": -0.10183655481005882,
+     "equity": 9168.89,
+     "neg_months": 10,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.2367384226854563,
+     "max_dd": 0.2367384226854563,
+     "trades": 19,
+     "winrate": 0.15789473684210525,
+     "profit_factor": 0.50884028477929,
+     "bust": false,
+     "worst_month": -0.1310457761176459,
+     "equity": 763.26,
+     "neg_months": 3,
+     "months": 3
+    }
+   }
+  },
+  {
+   "key": "double_revert",
+   "name": "สวนกระแส",
+   "pick": "none",
+   "study_scores": {
+    "none": 0.25668208526524056,
+    "regime": -9.0,
+    "news": 0.25668208526524056,
+    "both": -9.0
+   },
+   "team3": {
+    "exam": {
+     "return": -0.23682813884920917,
+     "max_dd": 0.3581886308047253,
+     "trades": 73,
+     "winrate": 0.2191780821917808,
+     "profit_factor": 0.8893516842298191,
+     "bust": false,
+     "worst_month": -0.2273226343623621,
+     "equity": 763.17,
+     "neg_months": 13,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.01173489768097713,
+     "max_dd": 0.20400059416609784,
+     "trades": 7,
+     "winrate": 0.2857142857142857,
+     "profit_factor": 0.9372783660782305,
+     "bust": false,
+     "worst_month": -0.01205999999999996,
+     "equity": 988.27,
+     "neg_months": 1,
+     "months": 3
+    }
+   },
+   "team6": {
+    "exam": {
+     "return": -0.23682813884920917,
+     "max_dd": 0.3581886308047253,
+     "trades": 73,
+     "winrate": 0.2191780821917808,
+     "profit_factor": 0.8893516842298191,
+     "bust": false,
+     "worst_month": -0.2273226343623621,
+     "equity": 763.17,
+     "neg_months": 13,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.01173489768097713,
+     "max_dd": 0.20400059416609784,
+     "trades": 7,
+     "winrate": 0.2857142857142857,
+     "profit_factor": 0.9372783660782305,
+     "bust": false,
+     "worst_month": -0.01205999999999996,
+     "equity": 988.27,
+     "neg_months": 1,
+     "months": 3
+    }
+   }
+  },
+  {
+   "key": "turtle",
+   "name": "เต่าทะเล",
+   "pick": "both",
+   "study_scores": {
+    "none": 1.0090366737213916,
+    "regime": 1.0239183655042265,
+    "news": 0.8134186335424252,
+    "both": 1.1283409406468161
+   },
+   "team3": {
+    "exam": {
+     "return": 7.6827021907658,
+     "max_dd": 0.23773402692765433,
+     "trades": 164,
+     "winrate": 0.4146341463414634,
+     "profit_factor": 1.6114474971598827,
+     "bust": false,
+     "worst_month": -0.08466455172349119,
+     "equity": 8682.7,
+     "neg_months": 8,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.20555535505339595,
+     "max_dd": 0.2830202715268738,
+     "trades": 14,
+     "winrate": 0.2857142857142857,
+     "profit_factor": 0.3740231966556371,
+     "bust": false,
+     "worst_month": -0.13498928229046614,
+     "equity": 794.44,
+     "neg_months": 3,
+     "months": 3
+    }
+   },
+   "team6": {
+    "exam": {
+     "return": 7.718275155768737,
+     "max_dd": 0.23840847600008386,
+     "trades": 154,
+     "winrate": 0.42857142857142855,
+     "profit_factor": 1.655968475769484,
+     "bust": false,
+     "worst_month": -0.07899307888314233,
+     "equity": 8718.28,
+     "neg_months": 9,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.16498550716493532,
+     "max_dd": 0.2452947740375675,
+     "trades": 13,
+     "winrate": 0.3076923076923077,
+     "profit_factor": 0.426746524796745,
+     "bust": false,
+     "worst_month": -0.0912890334672598,
+     "equity": 835.01,
+     "neg_months": 3,
+     "months": 3
+    }
+   }
+  },
+  {
+   "key": "supertrend",
+   "name": "ซูเปอร์เทรนด์",
+   "pick": "regime",
+   "study_scores": {
+    "none": 1.6986311991329832,
+    "regime": 1.941672515362777,
+    "news": 1.700757521138041,
+    "both": 1.8988378546092162
+   },
+   "team3": {
+    "exam": {
+     "return": 5.423221228197716,
+     "max_dd": 0.37228738343786705,
+     "trades": 433,
+     "winrate": 0.5404157043879908,
+     "profit_factor": 1.221783169001884,
+     "bust": false,
+     "worst_month": -0.1509862965401373,
+     "equity": 6423.22,
+     "neg_months": 9,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.38310941371794316,
+     "max_dd": 0.38311000000000006,
+     "trades": 18,
+     "winrate": 0.2222222222222222,
+     "profit_factor": 0.2997548554303012,
+     "bust": false,
+     "worst_month": -0.25181,
+     "equity": 616.89,
+     "neg_months": 3,
+     "months": 3
+    }
+   },
+   "team6": {
+    "exam": {
+     "return": 5.823324265198741,
+     "max_dd": 0.3179108237467462,
+     "trades": 420,
+     "winrate": 0.5476190476190477,
+     "profit_factor": 1.2447716748838118,
+     "bust": false,
+     "worst_month": -0.10458086728341864,
+     "equity": 6823.32,
+     "neg_months": 9,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.3060239144964323,
+     "max_dd": 0.3060239144964323,
+     "trades": 16,
+     "winrate": 0.25,
+     "profit_factor": 0.3489158512938667,
+     "bust": false,
+     "worst_month": -0.17472,
+     "equity": 693.98,
+     "neg_months": 3,
+     "months": 3
+    }
+   }
+  },
+  {
+   "key": "squeeze",
+   "name": "บีบแล้วระเบิด",
+   "pick": "both",
+   "study_scores": {
+    "none": 0.365134892353473,
+    "regime": 0.41785140690398315,
+    "news": 0.4192341365572976,
+    "both": 0.5684701277974507
+   },
+   "team3": {
+    "exam": {
+     "return": 1.6991804103714498,
+     "max_dd": 0.31315893702495234,
+     "trades": 157,
+     "winrate": 0.43312101910828027,
+     "profit_factor": 1.3780736626619365,
+     "bust": false,
+     "worst_month": -0.10993683869238013,
+     "equity": 2699.18,
+     "neg_months": 6,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.14453331107539358,
+     "max_dd": 0.22666999999999993,
+     "trades": 16,
+     "winrate": 0.3125,
+     "profit_factor": 0.44573892222355355,
+     "bust": false,
+     "worst_month": -0.133,
+     "equity": 855.47,
+     "neg_months": 2,
+     "months": 3
+    }
+   },
+   "team6": {
+    "exam": {
+     "return": 1.364961870639291,
+     "max_dd": 0.2853689620524609,
+     "trades": 150,
+     "winrate": 0.42,
+     "profit_factor": 1.3621754066876284,
+     "bust": false,
+     "worst_month": -0.13506129859689409,
+     "equity": 2364.96,
+     "neg_months": 8,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.14453331107539358,
+     "max_dd": 0.22666999999999993,
+     "trades": 16,
+     "winrate": 0.3125,
+     "profit_factor": 0.44573892222355355,
+     "bust": false,
+     "worst_month": -0.133,
+     "equity": 855.47,
+     "neg_months": 2,
+     "months": 3
+    }
+   }
+  },
+  {
+   "key": "pullback",
+   "name": "ย่อซื้อในขาขึ้น",
+   "pick": "none",
+   "study_scores": {
+    "none": 0.13039493877250483,
+    "regime": 0.07236353184932717,
+    "news": 0.08081312878756391,
+    "both": -9.0
+   },
+   "team3": {
+    "exam": {
+     "return": -0.28804106746049796,
+     "max_dd": 0.41559360683310453,
+     "trades": 21,
+     "winrate": 0.2857142857142857,
+     "profit_factor": 0.6852973216278068,
+     "bust": false,
+     "worst_month": -0.18240076131083138,
+     "equity": 711.96,
+     "neg_months": 8,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.07262999999999953,
+     "max_dd": 0.1650204835006528,
+     "trades": 2,
+     "winrate": 0.0,
+     "profit_factor": 0.0,
+     "bust": false,
+     "worst_month": -0.05134211710790082,
+     "equity": 927.37,
+     "neg_months": 2,
+     "months": 3
+    }
+   },
+   "team6": {
+    "exam": {
+     "return": -0.28804106746049796,
+     "max_dd": 0.41559360683310453,
+     "trades": 21,
+     "winrate": 0.2857142857142857,
+     "profit_factor": 0.6852973216278068,
+     "bust": false,
+     "worst_month": -0.18240076131083138,
+     "equity": 711.96,
+     "neg_months": 8,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.07262999999999953,
+     "max_dd": 0.1650204835006528,
+     "trades": 2,
+     "winrate": 0.0,
+     "profit_factor": 0.0,
+     "bust": false,
+     "worst_month": -0.05134211710790082,
+     "equity": 927.37,
+     "neg_months": 2,
+     "months": 3
+    }
+   }
+  },
+  {
+   "key": "stoch_trend",
+   "name": "สโตแคสติกตามน้ำ",
+   "pick": "regime",
+   "study_scores": {
+    "none": 1.0267673304567237,
+    "regime": 1.0587352505492764,
+    "news": 1.0168873304567234,
+    "both": 0.7631044811082515
+   },
+   "team3": {
+    "exam": {
+     "return": 0.5364365133357079,
+     "max_dd": 0.2848488248162898,
+     "trades": 200,
+     "winrate": 0.65,
+     "profit_factor": 1.1887800740534027,
+     "bust": false,
+     "worst_month": -0.14797915760442015,
+     "equity": 1536.44,
+     "neg_months": 10,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.03716676139780062,
+     "max_dd": 0.058358323043452676,
+     "trades": 11,
+     "winrate": 0.5454545454545454,
+     "profit_factor": 0.7823918844032649,
+     "bust": false,
+     "worst_month": -0.05335440113833512,
+     "equity": 962.83,
+     "neg_months": 1,
+     "months": 3
+    }
+   },
+   "team6": {
+    "exam": {
+     "return": 0.2796925085923303,
+     "max_dd": 0.38726057646475165,
+     "trades": 176,
+     "winrate": 0.6477272727272727,
+     "profit_factor": 1.123098555227384,
+     "bust": false,
+     "worst_month": -0.1283484460441614,
+     "equity": 1279.69,
+     "neg_months": 10,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.02418676139780107,
+     "max_dd": 0.054587993165579274,
+     "trades": 11,
+     "winrate": 0.6363636363636364,
+     "profit_factor": 0.8558138398842543,
+     "bust": false,
+     "worst_month": -0.052682084301996945,
+     "equity": 975.81,
+     "neg_months": 1,
+     "months": 3
+    }
+   }
+  },
+  {
+   "key": "ensemble",
+   "name": "สภาโหวต",
+   "pick": "regime",
+   "study_scores": {
+    "none": 0.4988102535186591,
+    "regime": 0.5165496567507236,
+    "news": 0.42696048098289924,
+    "both": 0.4086974156166518
+   },
+   "team3": {
+    "exam": {
+     "return": 1.943324714249449,
+     "max_dd": 0.24985842363466293,
+     "trades": 488,
+     "winrate": 0.4405737704918033,
+     "profit_factor": 1.1812838322332748,
+     "bust": false,
+     "worst_month": -0.14080965729015527,
+     "equity": 2943.32,
+     "neg_months": 8,
+     "months": 24
+    },
+    "falling": {
+     "return": 0.31403298635372856,
+     "max_dd": 0.27360557506005334,
+     "trades": 50,
+     "winrate": 0.52,
+     "profit_factor": 1.254125464399042,
+     "bust": false,
+     "worst_month": 0.0011399999999999189,
+     "equity": 1314.03,
+     "neg_months": 0,
+     "months": 3
+    }
+   },
+   "team6": {
+    "exam": {
+     "return": 2.7168244048096204,
+     "max_dd": 0.2042748321719673,
+     "trades": 439,
+     "winrate": 0.4533029612756264,
+     "profit_factor": 1.3209674261350868,
+     "bust": false,
+     "worst_month": -0.11064349038748877,
+     "equity": 3716.82,
+     "neg_months": 7,
+     "months": 24
+    },
+    "falling": {
+     "return": 0.2735130338911127,
+     "max_dd": 0.27360557506005334,
+     "trades": 49,
+     "winrate": 0.5102040816326531,
+     "profit_factor": 1.2199998932915888,
+     "bust": false,
+     "worst_month": 0.0011399999999999189,
+     "equity": 1273.51,
+     "neg_months": 0,
+     "months": 3
+    }
+   }
+  },
+  {
+   "key": "asian_breakout",
+   "name": "เบรกกรอบเอเชีย",
+   "pick": "news",
+   "study_scores": {
+    "none": -0.2054820803981428,
+    "regime": -0.2582767601234177,
+    "news": -0.06837942903093844,
+    "both": -0.0706171505198182
+   },
+   "team3": {
+    "exam": {
+     "return": 0.031098623635305023,
+     "max_dd": 0.5352766763119352,
+     "trades": 423,
+     "winrate": 0.48226950354609927,
+     "profit_factor": 1.0082512160061836,
+     "bust": false,
+     "worst_month": -0.16422887651278018,
+     "equity": 1031.1,
+     "neg_months": 12,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.1414160223594053,
+     "max_dd": 0.2902891661906929,
+     "trades": 50,
+     "winrate": 0.5,
+     "profit_factor": 0.7797091768839506,
+     "bust": false,
+     "worst_month": -0.19257000000000002,
+     "equity": 858.58,
+     "neg_months": 1,
+     "months": 3
+    }
+   },
+   "team6": {
+    "exam": {
+     "return": -0.027568116669345777,
+     "max_dd": 0.5810771889400921,
+     "trades": 418,
+     "winrate": 0.4784688995215311,
+     "profit_factor": 0.994149561338043,
+     "bust": false,
+     "worst_month": -0.174682470485661,
+     "equity": 972.43,
+     "neg_months": 13,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.04051027361911197,
+     "max_dd": 0.21117195849766857,
+     "trades": 49,
+     "winrate": 0.5306122448979592,
+     "profit_factor": 0.9310362815724107,
+     "bust": false,
+     "worst_month": -0.15688000000000002,
+     "equity": 959.49,
+     "neg_months": 1,
+     "months": 3
+    }
+   }
+  },
+  {
+   "key": "pdhl_breakout",
+   "name": "เบรก High/Low เมื่อวาน",
+   "pick": "both",
+   "study_scores": {
+    "none": 0.3527324445928073,
+    "regime": 0.3192937940108823,
+    "news": 0.4565618763233569,
+    "both": 0.4646298505679948
+   },
+   "team3": {
+    "exam": {
+     "return": 7.833506682316168,
+     "max_dd": 0.3201786505374886,
+     "trades": 345,
+     "winrate": 0.4463768115942029,
+     "profit_factor": 1.3798241078104785,
+     "bust": false,
+     "worst_month": -0.15132541559132195,
+     "equity": 8833.51,
+     "neg_months": 7,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.3975831099096049,
+     "max_dd": 0.4965118290315761,
+     "trades": 37,
+     "winrate": 0.2702702702702703,
+     "profit_factor": 0.5040165021134113,
+     "bust": false,
+     "worst_month": -0.36289402581807273,
+     "equity": 602.42,
+     "neg_months": 2,
+     "months": 3
+    }
+   },
+   "team6": {
+    "exam": {
+     "return": 9.309047097021084,
+     "max_dd": 0.2923058692699645,
+     "trades": 342,
+     "winrate": 0.45614035087719296,
+     "profit_factor": 1.461460565662078,
+     "bust": false,
+     "worst_month": -0.11592406491712093,
+     "equity": 10309.05,
+     "neg_months": 7,
+     "months": 24
+    },
+    "falling": {
+     "return": -0.32031103326146104,
+     "max_dd": 0.42226087290757797,
+     "trades": 35,
+     "winrate": 0.2857142857142857,
+     "profit_factor": 0.5577851112004938,
+     "bust": false,
+     "worst_month": -0.30035107913669057,
+     "equity": 679.69,
+     "neg_months": 2,
+     "months": 3
+    }
+   }
+  }
+ ]
+}
