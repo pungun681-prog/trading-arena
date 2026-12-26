@@ -1,0 +1,83 @@
+//@version=6
+// Range Filter Gold · Strategy
+// Range Filter formula as published on TradingView by DonovanWall / guikroth ("Range Filter Buy and Sell"),
+// rewritten here from its public logic. Chosen by the arena's indicator lab (arena/indicator_lab.py):
+// 12 open-source indicators x 5 filters x 2 timeframes, settings picked on year 1, scored on unseen year 2.
+// Gold 1H, period 100, multiplier 3: year 1 +$776, year 2 +$3,065 per 0.01 lot after $0.35/oz costs,
+// profit factor 1.58, and every setting tried was profitable in year 2. Past results, not a promise.
+strategy("Range Filter Gold · Strategy", shorttitle = "RF Gold ST", overlay = true,
+     initial_capital = 1000, currency = currency.USD, default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.cash_per_contract, commission_value = 0.175,
+     pyramiding = 0, margin_long = 1, margin_short = 1)
+
+// ---------------------------------------------------------------- inputs
+grpR = "Range Filter"
+src  = input.source(close, "ราคาที่ใช้", group = grpR)
+per  = input.int(100, "Sampling period", minval = 1, group = grpR)
+mult = input.float(3.0, "Range multiplier", minval = 0.1, step = 0.1, group = grpR)
+grpF = "ตัวกรอง"
+useHtf = input.bool(false, "เข้าเฉพาะตามเทรนด์ 4H (SuperTrend 10,3)", group = grpF)
+side   = input.string("Buy และ Sell", "ฝั่งที่เทรด", options = ["Buy และ Sell", "Buy อย่างเดียว", "Sell อย่างเดียว"], group = grpF)
+grpT = "ทดสอบ"
+startT = input.time(timestamp("2024-12-01T00:00:00"), "เริ่มทดสอบตั้งแต่", group = grpT)
+endT   = input.time(timestamp("2030-01-01T00:00:00"), "ถึง", group = grpT)
+lots   = input.float(0.01, "ขนาดไม้ (lot, 1 lot = 100 oz)", minval = 0.01, step = 0.01, group = grpT)
+// cost: commission 0.175 USD per oz each side = 0.35 per oz round trip (spread + slippage); change in Properties
+
+// ---------------------------------------------------------------- Range Filter
+smoothrng(float x, int t, float m) =>
+    avrng = ta.ema(math.abs(x - x[1]), t)
+    ta.ema(avrng, t * 2 - 1) * m
+
+smrng = smoothrng(src, per, mult)
+var float filt = na
+prev = nz(filt, src)
+filt := src > prev ? (src - smrng < prev ? prev : src - smrng) : (src + smrng > prev ? prev : src + smrng)
+var int upward = 0
+var int downward = 0
+upward   := filt > prev ? upward + 1 : filt < prev ? 0 : upward
+downward := filt < prev ? downward + 1 : filt > prev ? 0 : downward
+longCond  = src > filt and upward > 0
+shortCond = src < filt and downward > 0
+var int condIni = 0
+lastIni = condIni
+condIni := longCond ? 1 : shortCond ? -1 : condIni
+buySig  = longCond and lastIni == -1
+sellSig = shortCond and lastIni == 1
+
+// ---------------------------------------------------------------- 4H trend (closed 4H candles only, no repaint)
+htfDir() =>
+    [st, d] = ta.supertrend(3.0, 10)
+    d[1]
+d4 = request.security(syminfo.tickerid, "240", htfDir(), lookahead = barmerge.lookahead_on)
+htfUp = d4 < 0             // ta.supertrend direction: -1 = up, +1 = down
+htfDn = d4 > 0
+okLong  = side != "Sell อย่างเดียว" and (not useHtf or htfUp)
+okShort = side != "Buy อย่างเดียว" and (not useHtf or htfDn)
+
+// ---------------------------------------------------------------- orders (fill at next candle open)
+inRange = time >= startT and time <= endT
+qty = lots * 100
+dirNow = condIni
+if inRange
+    if dirNow == 1 and okLong and strategy.position_size <= 0
+        strategy.entry("Buy", strategy.long, qty = qty)
+    else if dirNow == -1 and okShort and strategy.position_size >= 0
+        strategy.entry("Sell", strategy.short, qty = qty)
+    // leave when the signal flips to a side we do not trade, or the 4H trend turns against us
+    if strategy.position_size > 0 and (dirNow == -1 or not okLong)
+        strategy.close("Buy", comment = "ออก")
+    if strategy.position_size < 0 and (dirNow == 1 or not okShort)
+        strategy.close("Sell", comment = "ออก")
+if not inRange and strategy.position_size != 0
+    strategy.close_all(comment = "จบช่วงทดสอบ")
+
+// ---------------------------------------------------------------- chart
+fc = condIni == 1 ? color.lime : condIni == -1 ? color.red : color.orange
+pf = plot(filt, "Range Filter", color = fc, linewidth = 2)
+ph = plot(filt + smrng, "ขอบบน", color = color.new(color.aqua, 70))
+pl = plot(filt - smrng, "ขอบล่าง", color = color.new(color.fuchsia, 70))
+fill(ph, pf, color = color.new(color.aqua, 92))
+fill(pl, pf, color = color.new(color.fuchsia, 92))
+plotshape(buySig, "Buy", shape.labelup, location.belowbar, color.green, text = "Buy", textcolor = color.white, size = size.small)
+plotshape(sellSig, "Sell", shape.labeldown, location.abovebar, color.red, text = "Sell", textcolor = color.white, size = size.small)
