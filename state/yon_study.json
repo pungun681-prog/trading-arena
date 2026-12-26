@@ -1,0 +1,229 @@
+{
+ "tested": 1798313200797,
+ "results": [
+  {
+   "key": "yon_zone",
+   "seed": 7,
+   "genome": {
+    "symbol": "PAXGUSDT",
+    "timeframe": "1h",
+    "strategist": {
+     "strategy": "yon_zone",
+     "params": {
+      "k": 4,
+      "look": 429,
+      "zw": 0.5614,
+      "qmin": 2,
+      "qmax": 4,
+      "trend": 1,
+      "buf": 0.6044,
+      "min_tp": 1.665,
+      "tp_atr": 2.499,
+      "exit_hour": 24,
+      "max_touch": 2
+     },
+     "allow_short": true
+    },
+    "analyst": {
+     "filter": "none",
+     "adx_level": 30,
+     "vol_min": 0.0037,
+     "vol_max": 0.0386
+    },
+    "trader": {
+     "risk_pct": 0.0265,
+     "stop_atr": 2.4046,
+     "tp_atr": 2.0219
+    },
+    "market": "gold"
+   },
+   "train_return": 0.216900002539407,
+   "test": {
+    "return": -0.9621414342357912,
+    "max_dd": 0.9626597173588504,
+    "trades": 421,
+    "winrate": 0.40617577197149646,
+    "profit_factor": 0.8529754277859082,
+    "bust": true,
+    "buy_hold": 0.3619624060150377
+   },
+   "down_return": -0.5196131447607024,
+   "checks": {
+    "exam_profit": false,
+    "profit_factor": false,
+    "no_bust": false,
+    "drawdown": false,
+    "falling_gold": false
+   },
+   "passed": false
+  },
+  {
+   "key": "yon_zone",
+   "seed": 11,
+   "genome": {
+    "symbol": "PAXGUSDT",
+    "timeframe": "1h",
+    "strategist": {
+     "strategy": "yon_zone",
+     "params": {
+      "k": 2,
+      "look": 162,
+      "zw": 0.9242,
+      "qmin": 3,
+      "qmax": 3,
+      "trend": 1,
+      "buf": 0.7447,
+      "min_tp": 1.9139,
+      "tp_atr": 2.1526,
+      "exit_hour": 23,
+      "max_touch": 1
+     },
+     "allow_short": true
+    },
+    "analyst": {
+     "filter": "none",
+     "adx_level": 29,
+     "vol_min": 0.0051,
+     "vol_max": 0.0227
+    },
+    "trader": {
+     "risk_pct": 0.0221,
+     "stop_atr": 2.6847,
+     "tp_atr": 7.6046
+    },
+    "market": "gold"
+   },
+   "train_return": 0.15864000000000966,
+   "test": {
+    "return": 0.04636966538641407,
+    "max_dd": 0.24418192066972888,
+    "trades": 134,
+    "winrate": 0.43283582089552236,
+    "profit_factor": 1.0284016659492414,
+    "bust": false,
+    "buy_hold": 0.3619624060150377
+   },
+   "down_return": -0.13401073970143718,
+   "checks": {
+    "exam_profit": true,
+    "profit_factor": false,
+    "no_bust": true,
+    "drawdown": true,
+    "falling_gold": true
+   },
+   "passed": false
+  },
+  {
+   "key": "yon_zone",
+   "seed": 23,
+   "genome": {
+    "symbol": "PAXGUSDT",
+    "timeframe": "1h",
+    "strategist": {
+     "strategy": "yon_zone",
+     "params": {
+      "k": 3,
+      "look": 297,
+      "zw": 1.0014,
+      "qmin": 2,
+      "qmax": 5,
+      "trend": 1,
+      "buf": 0.1657,
+      "min_tp": 0.6993,
+      "tp_atr": 3.0904,
+      "exit_hour": 20,
+      "max_touch": 3
+     },
+     "allow_short": true
+    },
+    "analyst": {
+     "filter": "none",
+     "adx_level": 22,
+     "vol_min": 0.006,
+     "vol_max": 0.0485
+    },
+    "trader": {
+     "risk_pct": 0.016,
+     "stop_atr": 3.9126,
+     "tp_atr": 1.5042
+    },
+    "market": "gold"
+   },
+   "train_return": 0.20592649504776173,
+   "test": {
+    "return": 0.19320433834764028,
+    "max_dd": 0.3822323331772084,
+    "trades": 785,
+    "winrate": 0.5070063694267516,
+    "profit_factor": 1.0302904300194606,
+    "bust": false,
+    "buy_hold": 0.3619624060150377
+   },
+   "down_return": 0.10205909489452147,
+   "checks": {
+    "exam_profit": true,
+    "profit_factor": false,
+    "no_bust": true,
+    "drawdown": true,
+    "falling_gold": true
+   },
+   "passed": false
+  },
+  {
+   "key": "yon_zone",
+   "seed": 42,
+   "genome": {
+    "symbol": "PAXGUSDT",
+    "timeframe": "1h",
+    "strategist": {
+     "strategy": "yon_zone",
+     "params": {
+      "k": 5,
+      "look": 337,
+      "zw": 0.3394,
+      "qmin": 3,
+      "qmax": 5,
+      "trend": 1,
+      "buf": 0.5897,
+      "min_tp": 1.0995,
+      "tp_atr": 1.5291,
+      "exit_hour": 24,
+      "max_touch": 1
+     },
+     "allow_short": true
+    },
+    "analyst": {
+     "filter": "none",
+     "adx_level": 28,
+     "vol_min": 0.0067,
+     "vol_max": 0.0358
+    },
+    "trader": {
+     "risk_pct": 0.0472,
+     "stop_atr": 2.7974,
+     "tp_atr": 3.098
+    },
+    "market": "gold"
+   },
+   "train_return": 0.3863396805613788,
+   "test": {
+    "return": 0.03656541208927688,
+    "max_dd": 0.3259041066732583,
+    "trades": 132,
+    "winrate": 0.45454545454545453,
+    "profit_factor": 1.0200388201659083,
+    "bust": false,
+    "buy_hold": 0.3619624060150377
+   },
+   "down_return": 0.036411556940940004,
+   "checks": {
+    "exam_profit": true,
+    "profit_factor": false,
+    "no_bust": true,
+    "drawdown": true,
+    "falling_gold": true
+   },
+   "passed": false
+  }
+ ]
+}
