@@ -1,0 +1,51 @@
+//@version=6
+// Buy Sell Signal · Strategy: the EMA-cross indicator supplied by the user, as orders for the Strategy Tester.
+// Rules kept: EMA cross + candle colour, SL = signal candle extreme -/+ ATR x 0.5, TP = 3 x risk,
+// an opposite signal closes the trade and reverses. Changed default: EMA 9/21 (original 5/13), for the 4H chart.
+// Test: arena/ema_signal_test.py, 4 years of PAXG, no weekends, $0.35/oz cost. Past results, not a promise.
+strategy("Buy Sell Signal · Strategy", shorttitle = "BSS ST", overlay = true,
+     initial_capital = 1000, currency = currency.USD, default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.cash_per_contract, commission_value = 0.175,
+     pyramiding = 0, margin_long = 1, margin_short = 1)
+
+emaFastLen = input.int(9, "Fast EMA (ของเดิม 5)", minval = 1)
+emaSlowLen = input.int(21, "Slow EMA (ของเดิม 13)", minval = 1)
+atrLen     = input.int(14, "ATR Period", minval = 1)
+atrMultSL  = input.float(0.5, "SL เลยไส้แท่ง (x ATR)", minval = 0.1, step = 0.1)
+riskReward = input.float(3.0, "TP = SL x", minval = 0.5, step = 0.5)
+confirmC   = input.bool(true, "แท่งต้องปิดสีตรงทิศ")
+lots       = input.float(0.01, "ขนาดไม้ (lot, 1 lot = 100 oz)", minval = 0.01, step = 0.01)
+startT     = input.time(timestamp("2022-12-01T00:00:00"), "เริ่มทดสอบตั้งแต่")
+
+f   = ta.ema(close, emaFastLen)
+s   = ta.ema(close, emaSlowLen)
+atr = ta.atr(atrLen)
+up  = ta.crossover(f, s)
+dn  = ta.crossunder(f, s)
+ready = time >= startT and not na(atr)
+buy  = ready and up and (not confirmC or close > open) and strategy.position_size <= 0
+sell = ready and dn and (not confirmC or close < open) and strategy.position_size >= 0
+
+var float bSL = na
+var float bTP = na
+var float sSL = na
+var float sTP = na
+if buy
+    bSL := low - atr * atrMultSL
+    bTP := close + (close - bSL) * riskReward
+    strategy.entry("Buy", strategy.long, qty = lots * 100)
+    strategy.exit("xB", "Buy", stop = bSL, limit = bTP, comment_loss = "SL", comment_profit = "TP")
+if sell
+    sSL := high + atr * atrMultSL
+    sTP := close - (sSL - close) * riskReward
+    strategy.entry("Sell", strategy.short, qty = lots * 100)
+    strategy.exit("xS", "Sell", stop = sSL, limit = sTP, comment_loss = "SL", comment_profit = "TP")
+
+inL = strategy.position_size > 0
+inS = strategy.position_size < 0
+plot(f, "Fast EMA", color.green)
+plot(s, "Slow EMA", color.orange)
+plot(inL ? bSL : inS ? sSL : na, "SL", color.red, 2, plot.style_linebr)
+plot(inL ? bTP : inS ? sTP : na, "TP", color.lime, 2, plot.style_linebr)
+plotshape(buy, "BUY", shape.labelup, location.belowbar, color.green, text = "BUY", textcolor = color.white, size = size.small)
+plotshape(sell, "SELL", shape.labeldown, location.abovebar, color.red, text = "SELL", textcolor = color.white, size = size.small)
