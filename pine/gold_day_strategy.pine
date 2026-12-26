@@ -1,0 +1,98 @@
+//@version=6
+// Gold Day Strategy: three short-term systems for XAUUSD 15m, every position closed the same day.
+// Tested in arena/daytrade_lab.py on 4 years of PAXG 15m without weekends, $0.35/oz cost per trade.
+//  1 RSI2 pullback (Larry Connors): buy a dip in an uptrend, sell a bounce in a downtrend. Wins often, small edge.
+//  2 Asia hours: buy when gold reopens, sell at 13:00 UTC (20:00 Bangkok). Based on gold's documented overnight drift.
+//  3 Volatility breakout (Larry Williams): follow a move larger than k x yesterday's range.
+// Past results on a proxy price, not a promise. Run on a demo account first.
+strategy("Gold Day Strategy · เทรดสั้นจบในวัน", shorttitle = "Gold Day", overlay = true,
+     initial_capital = 1000, currency = currency.USD, default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.cash_per_contract, commission_value = 0.175,
+     pyramiding = 0, margin_long = 1, margin_short = 1)
+
+M1 = "1 RSI2 ย่อในเทรนด์ (ชนะบ่อย)"
+M2 = "2 ช่วงตลาดเอเชีย (Buy อย่างเดียว)"
+M3 = "3 เบรกความผันผวน"
+mode   = input.string(M1, "ระบบ", options = [M1, M2, M3])
+lots   = input.float(0.01, "ขนาดไม้ (lot, 1 lot = 100 oz)", minval = 0.01, step = 0.01)
+startT = input.time(timestamp("2023-01-01T00:00:00"), "เริ่มทดสอบตั้งแต่")
+rLvl   = input.int(10, "RSI2: ระดับสุดทาง", minval = 1, maxval = 40, group = "ระบบ 1")
+rSl    = input.float(4.0, "SL (x ATR)", step = 0.5, group = "ระบบ 1")
+rTp    = input.float(1.0, "TP (x ATR)", step = 0.5, group = "ระบบ 1")
+aSl    = input.float(8.0, "SL (x ATR)", step = 0.5, group = "ระบบ 2")
+vK     = input.float(0.5, "ต้องวิ่งเกินกี่เท่าของกรอบเมื่อวาน", step = 0.1, group = "ระบบ 3")
+vSl    = input.float(1.0, "SL (x กรอบเมื่อวาน)", step = 0.1, group = "ระบบ 3")
+
+if not (timeframe.isminutes and timeframe.multiplier == 15)
+    runtime.error("ใช้กับกราฟ 15 นาทีเท่านั้น")
+
+atr  = ta.atr(14)
+e200 = ta.ema(close, 200)
+e800 = ta.ema(close, 800)
+r2   = ta.rsi(close, 2)
+h    = hour(time, "UTC") + minute(time, "UTC") / 60.0
+nyH  = hour(time, "America/New_York")
+nyM  = minute(time, "America/New_York")
+
+// trading day starts at 21:00 UTC
+dayId  = math.floor((time + 3 * 3600000) / 86400000)
+newDay = na(dayId[1]) or dayId != dayId[1]
+var float dOpen = na
+var float dHi   = na
+var float dLo   = na
+var float prevR = na
+var bool  done  = false
+if newDay
+    prevR := dHi - dLo
+    dOpen := open
+    dHi   := high
+    dLo   := low
+    done  := false
+else
+    dHi := math.max(dHi, high)
+    dLo := math.min(dLo, low)
+
+flat = strategy.position_size == 0 and time >= startT and not na(atr)
+int   sig = 0
+float sl  = na
+float tp  = na
+if mode == M1 and flat and h >= 7 and h < 19
+    if close > e200 and e200 > e800 and r2 < rLvl
+        sig := 1
+    else if close < e200 and e200 < e800 and r2 > 100 - rLvl
+        sig := -1
+    sl := rSl * atr
+    tp := rTp * atr
+else if mode == M2 and flat and nyH == 18 and nyM == 0
+    sig := 1
+    sl  := aSl * atr
+else if mode == M3 and flat and not done and h < 18 and not na(prevR)
+    mv = close - dOpen
+    if math.abs(mv) > vK * prevR
+        sig  := mv > 0 ? 1 : -1
+        sl   := vSl * prevR
+        done := true
+
+var float slD = na
+var float tpD = na
+if sig != 0
+    slD := sl
+    tpD := tp
+    strategy.entry(sig > 0 ? "Buy" : "Sell", sig > 0 ? strategy.long : strategy.short, qty = lots * 100)
+if strategy.position_size != 0
+    p = strategy.position_avg_price
+    d = strategy.position_size > 0 ? 1 : -1
+    strategy.exit("x", stop = p - d * slD, limit = na(tpD) ? na : p + d * tpD, comment_loss = "SL", comment_profit = "TP")
+else if sig != 0
+    // protects the entry candle too; replaced by exact levels once the fill price is known
+    strategy.exit("x", loss = slD / syminfo.mintick, profit = na(tpD) ? na : tpD / syminfo.mintick, comment_loss = "SL", comment_profit = "TP")
+
+// close before 13:00 UTC (system 2) or before 21:00 UTC (all)
+lastBar = mode == M2 ? h == 12.75 : h == 20.75
+if lastBar
+    strategy.cancel_all()
+    strategy.close_all(immediately = true, comment = "จบวัน")
+
+plot(mode == M1 ? e200 : na, "EMA200", color.orange)
+plot(mode == M1 ? e800 : na, "EMA800", color.purple, 2)
+bgcolor(strategy.position_size > 0 ? color.new(color.green, 90) : strategy.position_size < 0 ? color.new(color.red, 90) : na)
