@@ -1,0 +1,300 @@
+//@version=6
+// Yon Zones STRATEGY: same rules as pine/yon_zones.pine, but it places orders so TradingView's
+// Strategy Tester can show win rate, profit factor, drawdown and every trade.
+// Yon Zones: zones and signals in the style taught in the โยนเหรียญ video course (EP.01-10),
+// as read from the whiteboard lessons. Experimental: the rules-only version did NOT pass the
+// arena's 2-year backtest (profit factor ~1.0), so use it as a helper for your own judgement.
+// Source of the rules: trading-arena/design/yon_course_notes.md
+strategy("Yon Zones Strategy · โซนโยนเหรียญ", shorttitle = "YonZonesST", overlay = true,
+     initial_capital = 1000, currency = currency.USD, default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.cash_per_contract, commission_value = 0.175,
+     process_orders_on_close = true, pyramiding = 0, margin_long = 1, margin_short = 1,
+     max_boxes_count = 200, max_labels_count = 500, max_lines_count = 500, max_bars_back = 600)
+
+// ---------------------------------------------------------------- inputs
+grpZ = "โซน (EP.03-04, 07)"
+k        = input.int(3,     "Swing: จำนวนแท่งซ้าย/ขวา",        minval = 1, group = grpZ)
+look     = input.int(300,   "มองย้อนกี่แท่ง",                   minval = 50, maxval = 550, group = grpZ)
+zw       = input.float(0.8, "ความกว้างโซน (x ATR)",             minval = 0.1, step = 0.1, group = grpZ)
+qmin     = input.int(2,     "จุดกลับตัวขั้นต่ำในโซน (= ZHQ)",    minval = 1, group = grpZ)
+qmax     = input.int(6,     "จุดกลับตัวสูงสุด (เกินนี้ = โซนช้ำ)", minval = 1, group = grpZ)
+grpS = "สัญญาณ (EP.06-07, 10)"
+maxTouch = input.int(2,     "เข้าได้ถึงการแตะโซนครั้งที่",        minval = 1, group = grpS)
+useTrend = input.bool(true, "เข้าตามโครงสร้างเท่านั้น (PTB/BOS)", group = grpS)
+needBody = input.bool(true, "แท่งยืนยันต้องปิดสีตามทิศ",         group = grpS)
+buf      = input.float(0.3, "SL เลยขอบโซน (x ATR)",            minval = 0.0, step = 0.1, group = grpS)
+minTp    = input.float(1.0, "TP ต้องห่างอย่างน้อย (x ATR)",      minval = 0.1, step = 0.1, group = grpS)
+tpAtr    = input.float(2.5, "TP สำรองเมื่อไม่มี swing (x ATR)",   minval = 0.5, step = 0.1, group = grpS)
+grpT = "ทดสอบ (Strategy Tester)"
+startT   = input.time(timestamp("2024-12-01T00:00:00"), "เริ่มทดสอบตั้งแต่", group = grpT)
+endT     = input.time(timestamp("2030-01-01T00:00:00"), "ถึง", group = grpT)
+lots     = input.float(0.01, "ขนาดไม้ (lot, 1 lot = 100 oz)", minval = 0.01, step = 0.01, group = grpT)
+// cost: commission 0.175 USD per oz each side = 0.35 per oz round trip (spread + slippage), change in Properties
+grpV = "การแสดงผล"
+showZones  = input.bool(true, "แสดงโซน",                  group = grpV)
+showStruct = input.bool(true, "แสดง HH/HL/LH/LL และ BOS", group = grpV)
+showTrade  = input.bool(true, "แสดงเส้น SL/TP ของสัญญาณ",  group = grpV)
+showTable  = input.bool(true, "แสดงตารางสถิติ % ชนะ",       group = grpV)
+edge       = input.float(5.0, "ต้องชนะเกินจุดคุ้มทุนกี่ % ถึงเรียกว่าน่าเข้า", minval = 0, step = 1, group = grpV)
+
+atr = ta.atr(14)
+
+// ---------------------------------------------------------------- swings and structure (EP.01)
+var array<float> hiP = array.new<float>()
+var array<int>   hiI = array.new<int>()
+var array<float> loP = array.new<float>()
+var array<int>   loI = array.new<int>()
+
+ph = ta.pivothigh(high, k, k)
+pl = ta.pivotlow(low, k, k)
+if not na(ph)
+    if showStruct and array.size(hiP) > 0
+        isHH = ph > array.last(hiP)
+        label.new(bar_index - k, ph, isHH ? "HH" : "LH", yloc = yloc.abovebar, style = label.style_none,
+             textcolor = isHH ? color.teal : color.orange, size = size.tiny)
+    array.push(hiP, ph)
+    array.push(hiI, bar_index - k)
+if not na(pl)
+    if showStruct and array.size(loP) > 0
+        isHL = pl > array.last(loP)
+        label.new(bar_index - k, pl, isHL ? "HL" : "LL", yloc = yloc.belowbar, style = label.style_none,
+             textcolor = isHL ? color.teal : color.orange, size = size.tiny)
+    array.push(loP, pl)
+    array.push(loI, bar_index - k)
+while array.size(hiI) > 0 and array.first(hiI) < bar_index - look
+    array.shift(hiI)
+    array.shift(hiP)
+while array.size(loI) > 0 and array.first(loI) < bar_index - look
+    array.shift(loI)
+    array.shift(loP)
+
+nH = array.size(hiP)
+nL = array.size(loP)
+// BOS: close breaks the last swing high / low
+if showStruct and nH > 0 and close > array.last(hiP) and close[1] <= array.last(hiP)
+    label.new(bar_index, high, "BOS", yloc = yloc.abovebar, style = label.style_label_down,
+         color = color.new(color.teal, 70), textcolor = color.white, size = size.tiny)
+if showStruct and nL > 0 and close < array.last(loP) and close[1] >= array.last(loP)
+    label.new(bar_index, low, "BOS", yloc = yloc.belowbar, style = label.style_label_up,
+         color = color.new(color.orange, 70), textcolor = color.white, size = size.tiny)
+// structure up = last swing low higher (PTB held) or price broke the last swing high
+upS = (nL >= 2 and array.get(loP, nL - 1) > array.get(loP, nL - 2)) or (nH >= 1 and close > array.last(hiP))
+dnS = (nH >= 2 and array.get(hiP, nH - 1) < array.get(hiP, nH - 2)) or (nL >= 1 and close < array.last(loP))
+
+// ---------------------------------------------------------------- zones = stacked swing levels (EP.03-04)
+f_zones(float width) =>
+    lv = array.concat(array.copy(hiP), loP)
+    ix = array.concat(array.copy(hiI), loI)
+    zLo    = array.new<float>()
+    zHi    = array.new<float>()
+    zN     = array.new<int>()
+    zLast  = array.new<int>()
+    zFirst = array.new<int>()
+    n = array.size(lv)
+    if n > 0 and not na(width)
+        ord = array.sort_indices(lv, order.ascending)
+        gLo    = array.get(lv, array.get(ord, 0))
+        gHi    = gLo
+        gN     = 1
+        gLast  = array.get(ix, array.get(ord, 0))
+        gFirst = gLast
+        j = 1
+        while j <= n
+            done = j == n
+            v  = done ? na : array.get(lv, array.get(ord, j))
+            vi = done ? 0  : array.get(ix, array.get(ord, j))
+            if done or v - gLo > width
+                array.push(zLo, gLo)
+                array.push(zHi, gHi)
+                array.push(zN, gN)
+                array.push(zLast, gLast)
+                array.push(zFirst, gFirst)
+                if not done
+                    gLo    := v
+                    gHi    := v
+                    gN     := 1
+                    gLast  := vi
+                    gFirst := vi
+            else
+                gHi    := v
+                gN     += 1
+                gLast  := math.max(gLast, vi)
+                gFirst := math.min(gFirst, vi)
+            j += 1
+    [zLo, zHi, zN, zLast, zFirst]
+
+// how many times price has come back into the zone since its last swing (EP.07: fresh = few)
+f_visits(float lo, float hi, int lastIdx) =>
+    int v = 0
+    bool inside = false
+    start = bar_index - (lastIdx + k + 1)
+    if start >= 1
+        for off = start to 1
+            nowIn = low[off] <= hi and high[off] >= lo
+            if nowIn and not inside
+                v += 1
+            inside := nowIn
+    v
+
+[zLo, zHi, zN, zLast, zFirst] = f_zones(zw * atr)
+
+// ---------------------------------------------------------------- signals (EP.06 Buy, EP.07 Sell, EP.10 TP/SL)
+var int   pos   = 0
+var float stopP = na
+var float tpP   = na
+var line  slL   = na
+var line  tpL   = na
+bool buySig  = false
+bool sellSig = false
+int  touchNo = 0
+int  qNo     = 0
+// win/loss record by setup type: touch #1/#2/#3+ x zone quality x2/x3/x4+ (9 kinds), counted on this chart
+var array<int> winsB = array.new<int>(9, 0)
+var array<int> totB  = array.new<int>(9, 0)
+var int curB = -1
+f_bucket(int touch, int q) =>
+    (math.min(math.max(touch, 1), 3) - 1) * 3 + (math.min(math.max(q, 2), 4) - 2)
+f_rate(int w, int n) =>
+    (w + 1.0) / (n + 2.0)          // smoothed win rate: no 0% / 100% from a handful of trades
+
+// the Strategy Tester closed our trade (SL or TP filled) -> record the result
+var int seen = 0
+if strategy.closedtrades > seen
+    win = strategy.closedtrades.profit(strategy.closedtrades - 1) > 0
+    if curB >= 0
+        array.set(totB, curB, array.get(totB, curB) + 1)
+        if win
+            array.set(winsB, curB, array.get(winsB, curB) + 1)
+    label.new(bar_index, pos == 1 ? high : low, win ? "TP ✓" : "SL ✗",
+         yloc = pos == 1 ? yloc.abovebar : yloc.belowbar, style = label.style_none,
+         textcolor = win ? color.green : color.red, size = size.small)
+    if showTrade
+        line.set_x2(slL, bar_index)
+        line.set_x2(tpL, bar_index)
+    seen := strategy.closedtrades
+    pos := 0
+inRange = time >= startT and time <= endT
+if pos == 0 and strategy.position_size == 0 and inRange and not na(atr) and nH >= 2 and nL >= 2
+    nz = array.size(zLo)
+    j = 0
+    while j < nz and pos == 0
+        lo  = array.get(zLo, j)
+        hi  = array.get(zHi, j)
+        cnt = array.get(zN, j)
+        if cnt >= qmin and cnt <= qmax
+            pad = 0.1 * atr
+            longOk  = low <= hi + pad and close > hi and (not needBody or close > open) and (upS or not useTrend)
+            shortOk = high >= lo - pad and close < lo and (not needBody or close < open) and (dnS or not useTrend)
+            if longOk or shortOk
+                v = f_visits(lo, hi, array.get(zLast, j))
+                if v < maxTouch
+                    touchNo := v + 1
+                    qNo     := cnt
+                    if longOk
+                        float tp = na
+                        for p in hiP
+                            if p > close + minTp * atr and (na(tp) or p < tp)
+                                tp := p
+                        tpP   := na(tp) ? close + tpAtr * atr : tp
+                        stopP := lo - buf * atr
+                        pos   := 1
+                        buySig := true
+                    else
+                        float tp = na
+                        for p in loP
+                            if p < close - minTp * atr and (na(tp) or p > tp)
+                                tp := p
+                        tpP   := na(tp) ? close - tpAtr * atr : tp
+                        stopP := hi + buf * atr
+                        pos   := -1
+                        sellSig := true
+        j += 1
+
+if buySig or sellSig
+    curB := f_bucket(touchNo, qNo)
+    n    = array.get(totB, curB)
+    w    = array.get(winsB, curB)
+    prob = f_rate(w, n) * 100
+    rr   = math.abs(tpP - close) / math.max(math.abs(close - stopP), syminfo.mintick)
+    be   = 100.0 / (1.0 + rr)                      // win rate needed to break even at this TP/SL
+    ev   = (prob / 100) * rr - (1 - prob / 100)    // expected result in R (1R = the SL distance)
+    verdict = n < 10 ? "ข้อมูลน้อย" : prob >= be + edge ? "น่าเข้า" : prob >= be ? "พอได้" : "ไม่คุ้ม"
+    col = n < 10 ? color.gray : prob >= be + edge ? color.green : prob >= be ? color.orange : color.maroon
+    txt = (buySig ? "B" : "S") + " #" + str.tostring(touchNo) + " x" + str.tostring(qNo) + " · " +
+         str.tostring(prob, "#") + "%\n" + verdict
+    tip = "เข้า " + str.tostring(close, format.mintick) + "\nSL " + str.tostring(stopP, format.mintick) +
+         "\nTP " + str.tostring(tpP, format.mintick) +
+         "\nแบบนี้บนกราฟนี้: ชนะ " + str.tostring(w) + " จาก " + str.tostring(n) + " ไม้" +
+         "\nโอกาสชนะ ~" + str.tostring(prob, "#") + "% | ต้องชนะ " + str.tostring(be, "#") + "% ถึงคุ้มทุน (RR 1:" +
+         str.tostring(rr, "#.#") + ")\nคาดหวัง " + str.tostring(ev, "#.##") + "R ต่อไม้"
+    label.new(bar_index, buySig ? low : high, txt, yloc = buySig ? yloc.belowbar : yloc.abovebar,
+         style = buySig ? label.style_label_up : label.style_label_down,
+         color = col, textcolor = color.white, size = size.small, tooltip = tip)
+    qty = lots * 100
+    if buySig
+        strategy.entry("Buy", strategy.long, qty = qty, comment = "B#" + str.tostring(touchNo) + " x" + str.tostring(qNo))
+        strategy.exit("xB", "Buy", stop = stopP, limit = tpP, comment_profit = "TP", comment_loss = "SL")
+    else
+        strategy.entry("Sell", strategy.short, qty = qty, comment = "S#" + str.tostring(touchNo) + " x" + str.tostring(qNo))
+        strategy.exit("xS", "Sell", stop = stopP, limit = tpP, comment_profit = "TP", comment_loss = "SL")
+    if showTrade
+        slL := line.new(bar_index, stopP, bar_index + 1, stopP, color = color.red, style = line.style_dashed)
+        tpL := line.new(bar_index, tpP, bar_index + 1, tpP, color = color.green, style = line.style_dashed)
+    alert("YonZones " + (buySig ? "BUY " : "SELL ") + syminfo.ticker + " @" + str.tostring(close, format.mintick) +
+         " SL " + str.tostring(stopP, format.mintick) + " TP " + str.tostring(tpP, format.mintick) +
+         " | แตะ#" + str.tostring(touchNo) + " x" + str.tostring(qNo) + " ชนะ~" + str.tostring(prob, "#") +
+         "% (" + str.tostring(n) + " ไม้) " + verdict, alert.freq_once_per_bar_close)
+// keep the open trade's SL/TP lines running to the current bar
+if showTrade and pos != 0 and not buySig and not sellSig
+    line.set_x2(slL, bar_index)
+    line.set_x2(tpL, bar_index)
+
+
+// ---------------------------------------------------------------- draw zones on the last bar
+var array<box> boxes = array.new<box>()
+if showZones and barstate.islast
+    for b in boxes
+        box.delete(b)
+    array.clear(boxes)
+    nz2 = array.size(zLo)
+    j2 = 0
+    while j2 < nz2
+        cnt = array.get(zN, j2)
+        if cnt >= qmin
+            lo = array.get(zLo, j2)
+            hi = array.get(zHi, j2)
+            v  = f_visits(lo, hi, array.get(zLast, j2))
+            col = cnt > qmax ? color.gray : v == 0 ? color.lime : v < maxTouch ? color.orange : color.gray
+            name = lo > close ? "KLS" : hi < close ? "KLB" : "ในโซน"
+            tag  = cnt > qmax ? " ช้ำ" : v == 0 ? " สด" : ""
+            bx = box.new(array.get(zFirst, j2), hi + 0.05 * atr, bar_index + 15, lo - 0.05 * atr,
+                 border_color = color.new(col, 40), bgcolor = color.new(col, 85),
+                 text = name + " ZHQ x" + str.tostring(cnt) + " | แตะ " + str.tostring(v) + tag,
+                 text_size = size.small, text_color = color.new(col, 0), text_halign = text.align_right)
+            array.push(boxes, bx)
+        j2 += 1
+
+// ---------------------------------------------------------------- win-rate table (this chart's history)
+var table tb = table.new(position.top_right, 4, 5, bgcolor = color.new(color.black, 30), border_width = 1,
+     border_color = color.new(color.gray, 60))
+if showTable and barstate.islast
+    table.cell(tb, 0, 0, "แตะ \\ โซน", text_color = color.white, text_size = size.small)
+    for c = 0 to 2
+        table.cell(tb, c + 1, 0, c == 2 ? "x4+" : "x" + str.tostring(c + 2), text_color = color.white, text_size = size.small)
+    int tw = 0
+    int tn = 0
+    for r = 0 to 2
+        table.cell(tb, 0, r + 1, r == 2 ? "#3+" : "#" + str.tostring(r + 1), text_color = color.white, text_size = size.small)
+        for c = 0 to 2
+            n = array.get(totB, r * 3 + c)
+            w = array.get(winsB, r * 3 + c)
+            tw += w
+            tn += n
+            pr = f_rate(w, n) * 100
+            table.cell(tb, c + 1, r + 1, n == 0 ? "-" : str.tostring(pr, "#") + "% (" + str.tostring(n) + ")",
+                 text_color = n < 10 ? color.gray : pr >= 55 ? color.lime : pr >= 45 ? color.orange : color.red,
+                 text_size = size.small)
+    table.cell(tb, 0, 4, "รวม", text_color = color.white, text_size = size.small)
+    table.cell(tb, 1, 4, str.tostring(tn) + " ไม้ ชนะ " + (tn == 0 ? "-" : str.tostring(100.0 * tw / tn, "#") + "%"),
+         text_color = color.white, text_size = size.small)
+    table.merge_cells(tb, 1, 4, 3, 4)
