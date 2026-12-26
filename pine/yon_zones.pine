@@ -24,6 +24,8 @@ grpV = "การแสดงผล"
 showZones  = input.bool(true, "แสดงโซน",                  group = grpV)
 showStruct = input.bool(true, "แสดง HH/HL/LH/LL และ BOS", group = grpV)
 showTrade  = input.bool(true, "แสดงเส้น SL/TP ของสัญญาณ",  group = grpV)
+showTable  = input.bool(true, "แสดงตารางสถิติ % ชนะ",       group = grpV)
+edge       = input.float(5.0, "ต้องชนะเกินจุดคุ้มทุนกี่ % ถึงเรียกว่าน่าเข้า", minval = 0, step = 1, group = grpV)
 
 atr = ta.atr(14)
 
@@ -135,11 +137,26 @@ var line  tpL   = na
 bool buySig  = false
 bool sellSig = false
 int  touchNo = 0
+int  qNo     = 0
+// win/loss record by setup type: touch #1/#2/#3+ x zone quality x2/x3/x4+ (9 kinds), counted on this chart
+var array<int> winsB = array.new<int>(9, 0)
+var array<int> totB  = array.new<int>(9, 0)
+var int curB = -1
+f_bucket(int touch, int q) =>
+    (math.min(math.max(touch, 1), 3) - 1) * 3 + (math.min(math.max(q, 2), 4) - 2)
+f_rate(int w, int n) =>
+    (w + 1.0) / (n + 2.0)          // smoothed win rate: no 0% / 100% from a handful of trades
 
 if pos != 0
     hitS = pos == 1 ? low <= stopP : high >= stopP
     hitT = pos == 1 ? high >= tpP  : low <= tpP
     if hitS or hitT
+        win = hitT and not hitS          // both in one candle: count as a loss (we cannot see which came first)
+        if curB >= 0
+            array.set(totB, curB, array.get(totB, curB) + 1)
+            if win
+                array.set(winsB, curB, array.get(winsB, curB) + 1)
+        hitT := win
         label.new(bar_index, pos == 1 ? high : low, hitT ? "TP ✓" : "SL ✗",
              yloc = pos == 1 ? yloc.abovebar : yloc.belowbar, style = label.style_none,
              textcolor = hitT ? color.green : color.red, size = size.small)
@@ -162,6 +179,7 @@ else if not na(atr) and nH >= 2 and nL >= 2
                 v = f_visits(lo, hi, array.get(zLast, j))
                 if v < maxTouch
                     touchNo := v + 1
+                    qNo     := cnt
                     if longOk
                         float tp = na
                         for p in hiP
@@ -183,18 +201,32 @@ else if not na(atr) and nH >= 2 and nL >= 2
         j += 1
 
 if buySig or sellSig
-    txt = (buySig ? "B" : "S") + " แตะ#" + str.tostring(touchNo)
+    curB := f_bucket(touchNo, qNo)
+    n    = array.get(totB, curB)
+    w    = array.get(winsB, curB)
+    prob = f_rate(w, n) * 100
+    rr   = math.abs(tpP - close) / math.max(math.abs(close - stopP), syminfo.mintick)
+    be   = 100.0 / (1.0 + rr)                      // win rate needed to break even at this TP/SL
+    ev   = (prob / 100) * rr - (1 - prob / 100)    // expected result in R (1R = the SL distance)
+    verdict = n < 10 ? "ข้อมูลน้อย" : prob >= be + edge ? "น่าเข้า" : prob >= be ? "พอได้" : "ไม่คุ้ม"
+    col = n < 10 ? color.gray : prob >= be + edge ? color.green : prob >= be ? color.orange : color.maroon
+    txt = (buySig ? "B" : "S") + " #" + str.tostring(touchNo) + " x" + str.tostring(qNo) + " · " +
+         str.tostring(prob, "#") + "%\n" + verdict
     tip = "เข้า " + str.tostring(close, format.mintick) + "\nSL " + str.tostring(stopP, format.mintick) +
-         "\nTP " + str.tostring(tpP, format.mintick)
+         "\nTP " + str.tostring(tpP, format.mintick) +
+         "\nแบบนี้บนกราฟนี้: ชนะ " + str.tostring(w) + " จาก " + str.tostring(n) + " ไม้" +
+         "\nโอกาสชนะ ~" + str.tostring(prob, "#") + "% | ต้องชนะ " + str.tostring(be, "#") + "% ถึงคุ้มทุน (RR 1:" +
+         str.tostring(rr, "#.#") + ")\nคาดหวัง " + str.tostring(ev, "#.##") + "R ต่อไม้"
     label.new(bar_index, buySig ? low : high, txt, yloc = buySig ? yloc.belowbar : yloc.abovebar,
          style = buySig ? label.style_label_up : label.style_label_down,
-         color = buySig ? color.green : color.red, textcolor = color.white, size = size.small, tooltip = tip)
+         color = col, textcolor = color.white, size = size.small, tooltip = tip)
     if showTrade
         slL := line.new(bar_index, stopP, bar_index + 1, stopP, color = color.red, style = line.style_dashed)
         tpL := line.new(bar_index, tpP, bar_index + 1, tpP, color = color.green, style = line.style_dashed)
     alert("YonZones " + (buySig ? "BUY " : "SELL ") + syminfo.ticker + " @" + str.tostring(close, format.mintick) +
          " SL " + str.tostring(stopP, format.mintick) + " TP " + str.tostring(tpP, format.mintick) +
-         " (แตะโซนครั้งที่ " + str.tostring(touchNo) + ")", alert.freq_once_per_bar_close)
+         " | แตะ#" + str.tostring(touchNo) + " x" + str.tostring(qNo) + " ชนะ~" + str.tostring(prob, "#") +
+         "% (" + str.tostring(n) + " ไม้) " + verdict, alert.freq_once_per_bar_close)
 // keep the open trade's SL/TP lines running to the current bar
 if showTrade and pos != 0 and not buySig and not sellSig
     line.set_x2(slL, bar_index)
@@ -226,3 +258,28 @@ if showZones and barstate.islast
                  text_size = size.small, text_color = color.new(col, 0), text_halign = text.align_right)
             array.push(boxes, bx)
         j2 += 1
+
+// ---------------------------------------------------------------- win-rate table (this chart's history)
+var table tb = table.new(position.top_right, 4, 5, bgcolor = color.new(color.black, 30), border_width = 1,
+     border_color = color.new(color.gray, 60))
+if showTable and barstate.islast
+    table.cell(tb, 0, 0, "แตะ \\ โซน", text_color = color.white, text_size = size.small)
+    for c = 0 to 2
+        table.cell(tb, c + 1, 0, c == 2 ? "x4+" : "x" + str.tostring(c + 2), text_color = color.white, text_size = size.small)
+    int tw = 0
+    int tn = 0
+    for r = 0 to 2
+        table.cell(tb, 0, r + 1, r == 2 ? "#3+" : "#" + str.tostring(r + 1), text_color = color.white, text_size = size.small)
+        for c = 0 to 2
+            n = array.get(totB, r * 3 + c)
+            w = array.get(winsB, r * 3 + c)
+            tw += w
+            tn += n
+            pr = f_rate(w, n) * 100
+            table.cell(tb, c + 1, r + 1, n == 0 ? "-" : str.tostring(pr, "#") + "% (" + str.tostring(n) + ")",
+                 text_color = n < 10 ? color.gray : pr >= 55 ? color.lime : pr >= 45 ? color.orange : color.red,
+                 text_size = size.small)
+    table.cell(tb, 0, 4, "รวม", text_color = color.white, text_size = size.small)
+    table.cell(tb, 1, 4, str.tostring(tn) + " ไม้ ชนะ " + (tn == 0 ? "-" : str.tostring(100.0 * tw / tn, "#") + "%"),
+         text_color = color.white, text_size = size.small)
+    table.merge_cells(tb, 1, 4, 3, 4)
