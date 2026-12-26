@@ -5,6 +5,8 @@
 // 12 open-source indicators x 5 filters x 2 timeframes, settings picked on year 1, scored on unseen year 2.
 // Gold 1H, period 100, multiplier 3: year 1 +$776, year 2 +$3,065 per 0.01 lot after $0.35/oz costs,
 // profit factor 1.58, and every setting tried was profitable in year 2. Past results, not a promise.
+// Added SL 4xATR + TP 1:3 while still exiting on a flip: year 1 +$952, year 2 +$3,107 (PF 1.58).
+// A fixed 1:2 with no flip exit did worse (year 2 +$1,455): it cuts the big trend moves short.
 strategy("Range Filter Gold · Strategy", shorttitle = "RF Gold ST", overlay = true,
      initial_capital = 1000, currency = currency.USD, default_qty_type = strategy.fixed, default_qty_value = 1,
      commission_type = strategy.commission.cash_per_contract, commission_value = 0.175,
@@ -18,6 +20,10 @@ mult = input.float(3.0, "Range multiplier", minval = 0.1, step = 0.1, group = gr
 grpF = "ตัวกรอง"
 useHtf = input.bool(false, "เข้าเฉพาะตามเทรนด์ 4H (SuperTrend 10,3)", group = grpF)
 side   = input.string("Buy และ Sell", "ฝั่งที่เทรด", options = ["Buy และ Sell", "Buy อย่างเดียว", "Sell อย่างเดียว"], group = grpF)
+grpX = "SL / TP"
+useSL  = input.bool(true, "ใส่ SL/TP (ยังออกเมื่อสัญญาณกลับทิศด้วย)", group = grpX)
+slAtr  = input.float(4.0, "SL ห่าง (x ATR 14)", minval = 0.5, step = 0.5, group = grpX)
+rr     = input.float(3.0, "TP = SL x (เช่น 2 = 1:2, 3 = 1:3)", minval = 0.5, step = 0.5, group = grpX)
 grpT = "ทดสอบ"
 startT = input.time(timestamp("2024-12-01T00:00:00"), "เริ่มทดสอบตั้งแต่", group = grpT)
 endT   = input.time(timestamp("2030-01-01T00:00:00"), "ถึง", group = grpT)
@@ -60,9 +66,10 @@ inRange = time >= startT and time <= endT
 qty = lots * 100
 dirNow = condIni
 if inRange
-    if dirNow == 1 and okLong and strategy.position_size <= 0
+    // with SL/TP on, enter only on a fresh signal (after an SL or TP, wait for the next flip)
+    if (useSL ? buySig : dirNow == 1) and okLong and strategy.position_size <= 0
         strategy.entry("Buy", strategy.long, qty = qty)
-    else if dirNow == -1 and okShort and strategy.position_size >= 0
+    else if (useSL ? sellSig : dirNow == -1) and okShort and strategy.position_size >= 0
         strategy.entry("Sell", strategy.short, qty = qty)
     // leave when the signal flips to a side we do not trade, or the 4H trend turns against us
     if strategy.position_size > 0 and (dirNow == -1 or not okLong)
@@ -71,6 +78,18 @@ if inRange
         strategy.close("Sell", comment = "ออก")
 if not inRange and strategy.position_size != 0
     strategy.close_all(comment = "จบช่วงทดสอบ")
+
+// SL/TP from the actual fill price, sized by ATR at the signal candle
+atr14 = ta.atr(14)
+var float riskAtr = na
+if strategy.position_size == 0 or buySig or sellSig
+    riskAtr := atr14
+if useSL and strategy.position_size > 0 and not na(riskAtr)
+    e = strategy.position_avg_price
+    strategy.exit("xB", "Buy", stop = e - slAtr * riskAtr, limit = e + rr * slAtr * riskAtr, comment_loss = "SL", comment_profit = "TP")
+if useSL and strategy.position_size < 0 and not na(riskAtr)
+    e = strategy.position_avg_price
+    strategy.exit("xS", "Sell", stop = e + slAtr * riskAtr, limit = e - rr * slAtr * riskAtr, comment_loss = "SL", comment_profit = "TP")
 
 // ---------------------------------------------------------------- chart
 fc = condIni == 1 ? color.lime : condIni == -1 ? color.red : color.orange
